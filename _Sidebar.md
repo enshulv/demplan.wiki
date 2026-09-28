@@ -41,6 +41,13 @@
 - [For Contributors](For-Contributors)
 - [Quality Assurance](Quality-Assurance)
 - [Limitations of Existing Implementations](Limitations-of-Existing-Implementations)
+  - [Reproducing: setup](Reproducing-Limitations-Setup)
+  - [The output files](Reproducing-Limitations-Output-Files)
+  - [Rules and numbering](Reproducing-Limitations-Rules-And-Numbering)
+  - [Effort](Reproducing-Limitations-Effort)
+  - [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus)
+  - [pequod-cljs in Docker](Reproducing-Limitations-Pequod-Cljs)
+  - [Repository history](Reproducing-Limitations-History)
 - [AI Development Guide](AI-Development-Guide)
 
 **Repository**

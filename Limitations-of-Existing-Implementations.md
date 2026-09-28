@@ -12,8 +12,27 @@ checks use upstream's own artefacts wherever possible: the output files the auth
 their programs built from their own `project.clj` in Docker, and their functions called directly.
 Every upstream file is pinned by commit and checked by sha256, every check runs one control that
 should agree and one that should not, and no upstream code is copied into demplan's repository.
-The outputs quoted below are excerpts of those scripts' output, unchanged. How to install and run
-them, and how long each takes, is in
+The outputs quoted below are excerpts of those scripts' output, unchanged.
+
+## Reproducing these entries yourself
+
+Step-by-step guides take you through each check: what to install, the command to type, and what
+every part of the output means, including which lines are the controls. No knowledge of Clojure
+or of the upstream code is needed. Start with the setup page; after that the guides can be
+followed in any order.
+
+| Guide | Entries | Needs | Run time |
+|---|---|---|---|
+| [Setup](Reproducing-Limitations-Setup) | all | Python 3.11 or newer, git; 4.0 GB of downloads | 15 to 30 min, plus the downloads |
+| [The output files](Reproducing-Limitations-Output-Files) | 1, 2 | the setup | 10 s |
+| [Rules and numbering](Reproducing-Limitations-Rules-And-Numbering) | 1, 3 | the setup | 2 min, then 1 to 11 min |
+| [Effort](Reproducing-Limitations-Effort) | 7 | the setup | 1 to 2 min |
+| [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus) | 4, 5, 6, 7 | the setup and Docker | 4 to 7 min, plus 10 to 15 min to build the first time |
+| [pequod-cljs in Docker](Reproducing-Limitations-Pequod-Cljs) | 1, 9 | the setup and Docker with 8 GB of memory | about 20 min |
+| [Repository history](Reproducing-Limitations-History) | 8, 9 | the setup | 7 to 9 min, after cloning about 1 GB |
+
+The quickest start is the output files guide: 10 seconds, no Docker. A reference of every
+script's options is in
 [`research/upstream/README.md`](https://github.com/enshulv/demplan/blob/master/research/upstream/README.md).
 
 Line numbers refer to the stated commit. They go stale as the repositories change; the commit
