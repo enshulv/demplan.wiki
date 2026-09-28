@@ -98,9 +98,9 @@ equations in $`\ln Q`$, $`\ln e`$ and $`\ln x_j`$:
 
 ```math
 \begin{aligned}
-\ln x_j &= \ln b_j + \ln\lambda + \ln Q - \ln p_j \\
-k \ln e &= \ln\lambda + \ln c + \ln Q - \ln s - \ln k \\
-\ln Q &= \ln a + c \ln e + \textstyle\sum_j b_j \ln x_j
+\ln x_j &= \ln b_j + \ln\lambda + \ln Q - \ln p_j
+\\ k \ln e &= \ln\lambda + \ln c + \ln Q - \ln s - \ln k
+\\ \ln Q &= \ln a + c \ln e + \textstyle\sum_j b_j \ln x_j
 \end{aligned}
 ```
 
@@ -242,14 +242,14 @@ For each commodity, in round $`t`$:
 
 ```math
 \begin{aligned}
-\beta_t &= 1.05 - 0.5^{\,v_t} \\
-m_t &= \min(v_t,\; 0.25), \qquad m_{-1} = 0.25 \\
-w_t &= \max\!\big(0.001,\; \beta_t\, m_{t-1}\big) \\
-p_{t+1} &=
+\beta_t &= 1.05 - 0.5^{\,v_t}
+\\ m_t &= \min(v_t,\; 0.25), \qquad m_{-1} = 0.25
+\\ w_t &= \max\!\big(0.001,\; \beta_t\, m_{t-1}\big)
+\\ p_{t+1} &=
 \begin{cases}
-p_t\,(1 - w_t) & S \gt  D \\
-p_t\,(1 + w_t) & S \lt  D \\
-p_t & S = D
+p_t\,(1 - w_t) & S \gt  D
+\\ p_t\,(1 + w_t) & S \lt  D
+\\ p_t & S = D
 \end{cases}
 \end{aligned}
 ```
