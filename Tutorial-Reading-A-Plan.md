@@ -1,35 +1,40 @@
 # Tutorial: Reading a plan
 
-This page opens the plan that the first run produced and reads every part of it on dep1ex01: the
-physical quantities, the prices and other values, and the totals per commodity.
+This page explains what a plan holds and how its arrays line up with the economy. It works a plan
+out by hand for the small economy of [How an economy is stored](Tutorial-How-An-Economy-Is-Stored),
+adds up its totals on paper, and lets a script check the arithmetic.
 
-It then reads the report of what the plan leaves over or short, which every run carries, and
-explains each reason the report can give for a number it did not compute.
+The next two pages read the plan of dep1ex01 that the first run produced:
+[Reading the dep1ex01 plan](Tutorial-Reading-The-dep1ex01-Plan) goes through its fields, and
+[The difference report](Tutorial-The-Difference-Report) reads the report of what it leaves over or
+short.
 
-**Before this page:** [Tutorial: First run](Tutorial-First-Run).
+**Before this page:** [Tutorial: How an economy is stored](Tutorial-How-An-Economy-Is-Stored).
 
-| Step | Script you create |
+## What you will learn
+
+- Name the two layers of a plan and the five fields of its physical layer.
+- Say which array or count of the economy each plan field lines up with.
+- Add up a plan's output, input use and consumption per commodity by hand.
+- Compute supply minus use for each commodity, and check it with a script.
+- Say what `validate` catches, and the mistake it cannot catch.
+
+| Section | Script you create |
 |---|---|
-| [1. List the fields](#step-1-list-the-fields) | `plan_fields.py` |
-| [2. One producing unit and one consumer unit](#step-2-look-at-one-producing-unit-and-one-consumer-unit) | `one_unit.py` |
-| [3. Totals per commodity](#step-3-totals-per-commodity) | `totals.py` |
-| [4. `valuation` and `extra`](#step-4-valuation-and-extra) | none |
-| [5. The difference report](#step-5-the-difference-report) | `differences.py` |
-| [6. Declare the price](#step-6-declare-the-price) | `differences_declared.py` |
-| [7. A plan with absent fields](#step-7-a-plan-with-absent-fields) | `absent.py` |
-
-[Every reason a number is not computed](#every-reason-a-number-is-not-computed) is a reference
-table for the difference report.
+| [The two layers of a plan](#the-two-layers-of-a-plan) | none |
+| [Practice: a plan for two producing units](#practice-a-plan-for-two-producing-units) | `small_economy.py`, `small_plan.py`, `small_mistakes.py` |
 
 ## Before you begin
 
 Open a terminal in the `my-research` folder with the environment active, as in
-[Each time you come back](Tutorial-Installing#each-time-you-come-back). `dep1ex01.clj.gz` must be
-in that folder.
+[Each time you come back](Tutorial-Installing-Demplan#each-time-you-come-back).
 
 Each script below is complete: create it, save it in the `my-research` folder and run it with
-`python <name>.py`. Each one loads the data and runs the procedure again, which takes a few
-seconds.
+`python <name>.py`. The three scripts on this page need no data file and finish at once.
+
+As a reminder from [First run](Tutorial-First-Run#line-7-running-the-procedure):
+`run(HahnelBook2021(), economy, seed=0)` runs the Hahnel procedure on the economy and returns a
+result; `result.plan` is the plan it produced.
 
 ## The two layers of a plan
 
@@ -45,455 +50,472 @@ A [plan](Glossary#plan) has two layers:
 A mechanism that computes labour times has no prices, and one that iterates on prices has no labour
 times. That is why the values live in a named collection rather than in fixed fields.
 
-## Step 1: List the fields
+Each field of the physical layer is an [array](Glossary#array): a numbered row of numbers, or a
+table of them. Each array lines up with one array or one count of the economy the plan was made
+for. The next section shows what "lines up" means on an economy small enough to check by hand.
 
-Create `plan_fields.py`:
+## Practice: a plan for two producing units
 
-```python
-from demplan import load_dep1ex, run
-from demplan.prefabs import HahnelBook2021
+dep1ex01 has 30,000 producing units, too many to look at one by one. This section uses an economy
+with two producing units instead. You work out a plan for it on paper, add up its totals by hand,
+and then let a script check your arithmetic.
 
-economy = load_dep1ex("dep1ex01.clj.gz")
-plan = run(HahnelBook2021(), economy, seed=0).plan
+It is the economy of [How an economy is stored](Tutorial-How-An-Economy-Is-Stored), given here
+ready-made. [Building your own economy](Tutorial-Building-Your-Own-Economy) shows how to type in
+economies of your own.
 
-print("kind of plan:", type(plan).__name__)
-print("absent fields:", plan.absent_fields)
-for name in ("output", "input_use", "consumption", "consumption_commodity", "shared_use"):
-    array = getattr(plan, name)
-    print(f"{name}: shape {array.shape}, dtype {array.dtype}")
-print("valuation keys:", sorted(plan.valuation))
-print("extra keys:", sorted(plan.extra))
-```
+### The small economy on paper
 
-`getattr(plan, name)` reads the field whose name is in `name`, so the loop prints all five fields.
-`.shape` is the size of an [array](Glossary#array) and `.dtype` the kind of number it holds:
-`float64` for numbers with decimals, `int64` for whole numbers.
+As a reminder, the economy of [How an economy is stored](Tutorial-How-An-Economy-Is-Stored#the-economy-on-paper) has three
+commodities, 0 grain, 1 steel and 2 labour, and only labour has an endowment, 1,000 hours. Producing
+unit 0, the farm, makes grain from 0.1 grain, 0.2 steel and 0.5 labour per tonne; unit 1, the
+steelworks, makes steel from 0.1 steel and 0.8 labour per tonne. The consumer units are 0 north and
+1 south.
 
-Run it:
+### How the economy stores inputs and outputs
 
-```sh
-python plan_fields.py
-```
+A plan's arrays line up with the way the economy stores what each unit uses and makes. As a
+reminder from [How inputs and outputs are stored](Tutorial-How-An-Economy-Is-Stored#how-inputs-and-outputs-are-stored): each input
+of a unit is one input entry; `input_commodity` and `input_coefficient` hold one number per input
+entry; and unit $`i`$ owns the entries from `input_offsets[i]` up to, but not including,
+`input_offsets[i + 1]`. Here the farm owns input entries 0, 1 and 2 and the steelworks 3 and 4.
+Outputs are stored the same way, and each unit here has one output entry: output entry 0 is the
+farm's grain, output entry 1 the steelworks' steel.
+
+### `output`: one number per output entry
+
+Say the plan has the farm make 100 tonnes of grain and the steelworks 25 tonnes of steel.
+`plan.output` holds one number per output entry, in the order of the output entries:
 
 ```text
-kind of plan: StatedPlan
-absent fields: ()
-output: shape (30000,), dtype float64
-input_use: shape (164742,), dtype float64
-consumption: shape (30000, 100), dtype float64
-consumption_commodity: shape (100,), dtype int64
-shared_use: shape (500,), dtype float64
-valuation keys: ['expenditure', 'income', 'indicative_price', 'next_indicative_price']
-extra keys: ['consumer_demand', 'effort', 'price_rule_state']
+output entry        0       1
+output_commodity    0       1       ← the economy: which commodity
+output              100.0   25.0    ← the plan: how much
 ```
 
-**`StatedPlan`.** The plan's `consumption` is what the consumer councils asked for at the final
-prices. A plan that hands out goods after the fact is an `AllocatedPlan`. A plain `Plan` makes
-neither claim.
+Read the two arrays at the same position: position 0 says "output entry 0 makes grain, and makes
+100.0 of it". The plan never says which commodity a number is; the economy says it, at the same
+position.
 
-**`absent fields: ()`.** The empty brackets mean the plan carries all five physical fields. The last
-step of this page shows a plan that does not.
+### `input_use`: one number per input entry
 
-<details>
-<summary>Why the library keeps stated and allocated plans apart</summary>
+`plan.input_use` holds one number per input entry: how much of that input the unit uses. It lines
+up with `input_commodity`, position by position.
 
-Subtracting what someone asked for from what someone received measures a difference in meaning,
-not a difference in the economy.
+For this example the numbers follow the rule of the table above, input used equals coefficient
+times output:
 
-</details>
+| Input entry | Unit, its output | Coefficient | Input used |
+|---|---|---|---|
+| 0 | farm, 100 | 0.1 | $`0.1 \times 100 = 10`$ |
+| 1 | farm, 100 | 0.2 | $`0.2 \times 100 = 20`$ |
+| 2 | farm, 100 | 0.5 | $`0.5 \times 100 = 50`$ |
+| 3 | steelworks, 25 | 0.1 | $`0.1 \times 25 = 2.5`$ |
+| 4 | steelworks, 25 | 0.8 | $`0.8 \times 25 = 20`$ |
 
-The five physical fields on dep1ex01:
+This rule is how the numbers were chosen for this example. A plan stores whatever input use the
+mechanism decided; other technologies decide it differently.
 
-| Field | Shape | What it holds |
+Laid next to the economy's arrays:
+
+```text
+input entry         0      1      2      3      4
+input_commodity     0      1      2      1      2       ← the economy: which commodity
+input_use           10.0   20.0   50.0   2.5    20.0    ← the plan: how much
+                    └──── unit 0 ─────┘  └ unit 1 ─┘
+input_offsets       0                    3             5
+```
+
+`input_use` is in the order of the input entries, not of the commodities. Steel appears twice, at
+entries 1 and 3, because two units use it. To find which unit used a number, use the offsets: entry
+3 lies between offsets 3 and 5, so it belongs to the steelworks.
+
+### `consumption` and `consumption_commodity`: a table and its column labels
+
+Say north gets 50 tonnes of grain and south 40, and neither gets steel or labour.
+
+`plan.consumption` is a table with one row per consumer unit and one column per commodity that the
+consumer units receive one by one. `plan.consumption_commodity` labels the columns: it says which
+commodity each column is.
+
+```text
+                           column 0
+consumption_commodity      0          ← column 0 is grain
+consumer unit 0 (north)    50.0
+consumer unit 1 (south)    40.0
+```
+
+Here the table has 2 rows and 1 column, and `consumption_commodity` is `[0]`. The table has no
+column for steel or labour, because no consumer unit receives them. A column exists only for the
+commodities listed in `consumption_commodity`.
+
+### `shared_use`: one number per commodity
+
+Say the two consumer units also share a bridge that uses 2.5 tonnes of steel. Neither unit owns it,
+and one using it does not stop the other. That is [shared use](Glossary#shared-use): a quantity the
+consumer units use in common, attributed to none of them.
+
+`plan.shared_use` has one number per commodity, at the position of the commodity's number:
+
+```text
+commodity           0 grain   1 steel   2 labour
+shared_use          0.0       2.5       0.0
+```
+
+### The four arrays side by side
+
+| Plan field | Lines up with | Length here | Length on dep1ex01 |
+|---|---|---|---|
+| `output` | the output entries: `economy.output_commodity` | 2 | 30,000 |
+| `input_use` | the input entries: `economy.input_commodity` | 5 | 164,742 |
+| `consumption` | rows: the consumer units; columns: `consumption_commodity` | 2 rows, 1 column | 30,000 rows, 100 columns |
+| `shared_use` | the commodities: `economy.commodity_id` | 3 | 500 |
+
+### Totals per commodity, worked by hand
+
+A plan stores quantities per entry and per consumer unit. To compare supply with use you need one
+number per commodity. Three sums give it.
+
+**Total output of a commodity** adds the output of every output entry that makes it:
+
+```math
+\text{total output}_c = \sum_{e \,:\, \text{output\_commodity}_e = c} \text{output}_e
+```
+
+Read the sum as "over every output entry $`e`$ whose commodity is $`c`$".
+
+| Commodity $`c`$ | Output entries that make it | Total output |
 |---|---|---|
-| `output` | (30000,) | How much each [output entry](Glossary#output-entry) produces. Each dep1ex unit has one output entry, so this is one number per producing unit |
-| `input_use` | (164742,) | How much of each input each unit uses. The 30,000 units have between 3 and 8 inputs each, 164,742 in all, stored one after another |
-| `consumption` | (30000, 100) | A table: one row per consumer unit, one column per commodity it consumes on its own |
-| `consumption_commodity` | (100,) | Which commodity each column of `consumption` is. Here the 100 private goods, 0 to 99 |
-| `shared_use` | (500,) | For each commodity, the quantity the consumer units use in common, attributed to none of them. Non-zero for the public goods, 100 to 199 |
+| 0 grain | entry 0 | 100 |
+| 1 steel | entry 1 | 25 |
+| 2 labour | none | 0 |
 
-## Step 2: Look at one producing unit and one consumer unit
+**Total input use of a commodity** does the same over the input entries:
 
-Create `one_unit.py`:
-
-```python
-from demplan import load_dep1ex, run
-from demplan.prefabs import HahnelBook2021
-
-economy = load_dep1ex("dep1ex01.clj.gz")
-plan = run(HahnelBook2021(), economy, seed=0).plan
-kind = economy.commodity_extra["hahnel_kind"]
-
-# Producing unit 0. It has one output entry, so its output is plan.output[0].
-made = economy.output_commodity[0]
-print(f"unit 0 makes commodity {made} ({kind[made]}): {plan.output[0]:.3f}")
-print(f"unit 0 chose effort {plan.extra['effort'][0]:.3f}")
-window = economy.inputs_of(0)
-for commodity, used in zip(economy.input_commodity[window], plan.input_use[window]):
-    print(f"  uses {used:.3f} of commodity {commodity} ({kind[commodity]})")
-
-# Consumer unit 0: the first three columns of its row, and its budget.
-print("consumption columns 0 to 2 are commodities", plan.consumption_commodity[:3])
-print("consumer 0 gets", plan.consumption[0, :3])
-print("consumer 0 income:", plan.valuation["income"][0])
-print("consumer 0 expenditure:", plan.valuation["expenditure"][0])
-
-# The prices of commodities 0 and 100.
-print("indicative prices of 0 and 100:", plan.valuation["indicative_price"][[0, 100]])
+```math
+\text{total input use}_c = \sum_{i \,:\, \text{input\_commodity}_i = c} \text{input\_use}_i
 ```
 
-Some notation used here:
+| Commodity $`c`$ | Input entries that use it | Total input use |
+|---|---|---|
+| 0 grain | entry 0 | 10 |
+| 1 steel | entries 1 and 3 | $`20 + 2.5 = 22.5`$ |
+| 2 labour | entries 2 and 4 | $`50 + 20 = 70`$ |
 
+**Total consumption of a commodity** first adds each column of the consumption table over the
+consumer units, then files each column total under the commodity that `consumption_commodity` names
+for it:
+
+- column 0: $`50 + 40 = 90`$, filed under commodity 0, grain;
+- steel and labour have no column, so their total consumption is 0.
+
+The result is 90 for grain, 0 for steel and 0 for labour.
+
+### Supply minus use, worked by hand
+
+With the totals, the material balance of each commodity takes two more sums:
+
+```math
+\begin{aligned}
+\text{supply}_c &= \text{total output}_c + \text{endowment}_c
+\\ \text{use}_c &= \text{total input use}_c + \text{total consumption}_c + \text{shared use}_c
+\end{aligned}
+```
+
+| Commodity | Total output | Endowment | Supply | Input use | Consumption | Shared use | Use | Supply minus use |
+|---|---|---|---|---|---|---|---|---|
+| 0 grain | 100 | 0 | 100 | 10 | 90 | 0 | 100 | 0 |
+| 1 steel | 25 | 0 | 25 | 22.5 | 0 | 2.5 | 25 | 0 |
+| 2 labour | 0 | 1000 | 1000 | 70 | 0 | 0 | 70 | 930 |
+
+The plan uses every tonne of grain and steel it makes, and 70 of the 1,000 hours of labour.
+
+### Checking the hand calculation with a script
+
+Two scripts check the arithmetic. The first builds the economy, the second builds the plan and
+prints the totals.
+
+Save this as `small_economy.py`. It types in the arrays of
+[How inputs and outputs are stored](Tutorial-How-An-Economy-Is-Stored#how-inputs-and-outputs-are-stored):
+
+```python
+import numpy as np
+from demplan import LEONTIEF, Economy
+
+economy = Economy(
+    period=0,
+    # Commodities: 0 grain, 1 steel, 2 labour. Only labour has an endowment.
+    commodity_id=np.array([0, 1, 2], dtype=np.int64),
+    endowment=np.array([0.0, 0.0, 1000.0]),
+    # Producing units: 0 the farm, 1 the steelworks.
+    unit_id=np.array([0, 1], dtype=np.int64),
+    technology_kind=[LEONTIEF, LEONTIEF],
+    technology_scale=np.array([1.0, 1.0]),
+    # The farm's inputs are entries 0 to 2, the steelworks' are entries 3 and 4.
+    input_offsets=np.array([0, 3, 5], dtype=np.int64),
+    input_commodity=np.array([0, 1, 2, 1, 2], dtype=np.int64),
+    input_coefficient=np.array([0.1, 0.2, 0.5, 0.1, 0.8]),
+    # Each unit has one output entry: the farm makes grain, the steelworks steel.
+    output_offsets=np.array([0, 1, 2], dtype=np.int64),
+    output_commodity=np.array([0, 1], dtype=np.int64),
+    output_coefficient=np.array([1.0, 1.0]),
+    # Consumer units: 0 north, 1 south.
+    consumer_id=np.array([0, 1], dtype=np.int64),
+)
+```
+
+This file only builds the economy and prints nothing. You do not need to understand every line
+yet: [Building your own economy](Tutorial-Building-Your-Own-Economy) explains each field. What
+matters here:
+
+- `np.array([0, 1, 2, 1, 2], dtype=np.int64)` makes an array of whole numbers, as in
+  [Step 2](Tutorial-How-An-Economy-Is-Stored#step-2-two-columns-become-two-arrays) of *How an economy is stored*.
+  `import numpy as np` is the line of [`same_seed.py`](Tutorial-Rounds-And-Settings#step-4-change-the-seed)
+  that makes numpy available as `np`.
+- The lines `input_offsets=...`, `input_commodity=...` and `input_coefficient=...` are the three
+  rows of the input picture in [Step 3](Tutorial-How-An-Economy-Is-Stored#step-3-the-offsets-mark-where-each-block-starts) of that
+  page. The `output_...` lines are its output arrays.
 - Lines that start with `#` are comments. Python skips them.
-- Square brackets pick entries out of an array. Positions count from 0: `plan.output[0]` is the
-  first entry. `[:3]` means "the first three". On a table, `plan.consumption[0, :3]` means "row 0,
-  the first three columns". `[[0, 100]]` picks entries 0 and 100.
-- `economy.commodity_extra["hahnel_kind"]` is the column of class labels the dep1ex loader wrote,
-  one text label per commodity. The data model itself has no commodity classes; this column belongs
-  to the Hahnel model.
-- A unit's inputs are stored in one long array for all units. `economy.inputs_of(0)` gives the
-  stretch of that array that belongs to unit 0, and the same stretch of `plan.input_use` holds the
-  quantities. `zip` walks through the two side by side.
 
-Run it:
-
-```sh
-python one_unit.py
-```
-
-```text
-unit 0 makes commodity 100 (public_good): 4.027
-unit 0 chose effort 3.548
-  uses 0.665 of commodity 281 (intermediate)
-  uses 0.634 of commodity 295 (intermediate)
-  uses 0.742 of commodity 380 (natural_resource)
-  uses 0.724 of commodity 426 (labor)
-  uses 0.695 of commodity 489 (labor)
-consumption columns 0 to 2 are commodities [0 1 2]
-consumer 0 gets [0.03321064 0.04560059 0.04181476]
-consumer 0 income: 5000.0
-consumer 0 expenditure: 5000.0
-indicative prices of 0 and 100: [696.82043073 706.12495518]
-```
-
-Worker council 0 makes 4.027 units of public good 100 from five inputs.
-
-Consumer council 0 asks for 0.033 units of private good 0, and spends its whole
-[entitlement](Glossary#entitlement) of 5000, what it may spend in the period.
-
-The run started with every price at 700; after 12 rounds, private good 0 costs 696.8 and public
-good 100 costs 706.1.
-
-## Step 3: Totals per commodity
-
-A plan stores quantities per unit. Four accessors, functions attached to the plan, add them up per
-commodity. Each takes the economy the plan was made for, because the economy says which commodity
-each entry belongs to:
-
-| Accessor | Returns, one number per commodity |
-|---|---|
-| `plan.total_output(economy)` | Output, summed over the output entries that make the commodity |
-| `plan.total_input_use(economy)` | Input use, summed over every unit that uses the commodity |
-| `plan.total_consumption(economy)` | Consumption, summed over consumer units; 0 for commodities without a column |
-| `plan.endowment_use(economy, resources)` | Input use of the commodities you list in `resources`; 0 for every other commodity |
-
-`endowment_use` asks you which commodities are drawn from the endowment, because the economy does
-not say. You answer with a [declaration](Glossary#declaration): an array of commodity numbers.
-
-For dep1ex, the `hahnel` package turns the class labels into such arrays:
-
-- `hahnel.private_goods`
-- `hahnel.shared_goods`, the public goods
-- `hahnel.intermediate_goods`
-- `hahnel.natural_resources`
-- `hahnel.labor`
-- `hahnel.resources`, natural resources and labour together
-- `hahnel.bads`
-
-Create `totals.py`:
+Save this as `small_plan.py`:
 
 ```python
-from demplan import load_dep1ex, run
-from demplan.prefabs import HahnelBook2021, hahnel
+import numpy as np
+from demplan import Plan, plan_differences
+from small_economy import economy
 
-economy = load_dep1ex("dep1ex01.clj.gz")
-plan = run(HahnelBook2021(), economy, seed=0).plan
+# A plan written by hand. Each array lines up with an array of the economy.
+plan = Plan(
+    output=np.array([100.0, 25.0]),                       # one per output entry
+    input_use=np.array([10.0, 20.0, 50.0, 2.5, 20.0]),    # one per input entry
+    consumption=np.array([[50.0], [40.0]]),               # one row per consumer unit
+    consumption_commodity=np.array([0], dtype=np.int64),  # column 0 is grain
+    shared_use=np.array([0.0, 2.5, 0.0]),                 # one per commodity
+)
+plan.validate(economy)
 
-private = hahnel.private_goods(economy)
-public = hahnel.shared_goods(economy)
-labor = hahnel.labor(economy)
+print("total_output:     ", plan.total_output(economy).tolist())
+print("total_input_use:  ", plan.total_input_use(economy).tolist())
+print("total_consumption:", plan.total_consumption(economy).tolist())
+print("shared_use:       ", plan.shared_use.tolist())
 
-produced = plan.total_output(economy)
-consumed = plan.total_consumption(economy)
-drawn = plan.endowment_use(economy, hahnel.resources(economy))
-
-print(f"private goods produced: {produced[private].sum():.1f}")
-print(f"private goods consumed: {consumed[private].sum():.1f}")
-print(f"public goods produced:  {produced[public].sum():.1f}")
-print(f"public goods used:      {plan.shared_use[public].sum():.1f}")
-print(f"labour used: {drawn[labor].sum():.1f} of {economy.endowment[labor].sum():.1f} available")
-```
-
-`produced[private]` picks the entries of `produced` for the private goods, and `.sum()` adds them.
-
-Run it:
-
-```sh
-python totals.py
-```
-
-```text
-private goods produced: 108891.6
-private goods consumed: 105423.2
-public goods produced:  107989.6
-public goods used:      104537.3
-labour used: 96539.3 of 100000.0 available
-```
-
-The plan produces a little more of each kind of good than the councils ask for, and uses 96.5% of
-the labour available. That is what a run that stops at a 5% threshold looks like: close to
-balance, not at it.
-
-## Step 4: `valuation` and `extra`
-
-The two named collections hold, on this plan:
-
-| Key | In | Length | What it holds |
-|---|---|---|---|
-| `indicative_price` | `valuation` | one per commodity | The prices at which the last round's proposals were made |
-| `next_indicative_price` | `valuation` | one per commodity | The prices the price rule returned after the last round: where a further round, or next year's run, would start |
-| `income` | `valuation` | one per consumer unit | Each consumer council's entitlement |
-| `expenditure` | `valuation` | one per consumer unit | What each council's stated bundle costs at the prices it paid |
-| `effort` | `extra` | one per producing unit | The effort each worker council chose. The Hahnel production function has an effort factor, so output cannot be recomputed from inputs without it |
-| `consumer_demand` | `extra` | one per commodity | What the consumer councils asked for, per commodity, as the board counted it against supply |
-| `price_rule_state` | `extra` | one per commodity | The price rule's memory: each commodity's last imbalance, capped at 0.25. Next year's run starts from it |
-
-The library registers five `valuation` keys with a fixed meaning. It checks their lengths and
-reads them in its reports.
-
-- One per commodity: `indicative_price`, `labor_value` and `shadow_price`.
-- One per consumer unit: `income` and `expenditure`.
-
-Any other key, such as `next_indicative_price`, belongs to the mechanism that wrote it.
-
-A plan carries only the keys its mechanism computed: this one has no `labor_value`, and a
-labour-time mechanism's plan would have no `indicative_price`.
-
-## Step 5: The difference report
-
-`run` reads the plan it returns and attaches a report of what the plan leaves over or short:
-`result.differences`. It has three parts:
-
-- **Material balance**, per commodity: supply minus use. Supply is output plus endowment. Use is
-  input use plus consumption plus shared use.
-- **Budget difference**, per consumer unit: income minus expenditure.
-- **Non-negativity**: the smallest value and the number of negative values in each quantity and
-  each price.
-
-Every number is a signed [difference](Glossary#difference): the report never says "passed" or
-"failed", and what size of gap matters is your decision.
-
-When the report cannot compute a number, it gives `None` and a sentence saying why.
-
-Create `differences.py`:
-
-```python
-from demplan import load_dep1ex, run
-from demplan.prefabs import HahnelBook2021
-
-economy = load_dep1ex("dep1ex01.clj.gz")
-result = run(HahnelBook2021(), economy, seed=0)
-report = result.differences
-
-balance = report.material_balance
-print("supply minus use, smallest:", balance.difference.min())
-print("supply minus use, largest:", balance.difference.max())
-print("material balance not computed because:", balance.why_not_computed)
-print("budget difference:", report.budget.difference)
-print("budget not computed because:", report.budget.why_not_computed)
-print("smallest values:", dict(report.non_negativity.minimum))
-print("negative values:", dict(report.non_negativity.negative_count))
-print("not checked:", dict(report.non_negativity.not_checked))
+balance = plan_differences(economy, plan).material_balance
+print("supply:           ", balance.supply.tolist())
+print("use:              ", balance.use.tolist())
+print("supply minus use: ", balance.difference.tolist())
 ```
 
 Run it:
 
 ```sh
-python differences.py
+python small_plan.py
 ```
 
 ```text
-supply minus use, smallest: 14.876966570607351
-supply minus use, largest: 45.89212516408452
-material balance not computed because: None
-budget difference: None
-budget not computed because: the budget difference needs a price, income per consumer unit and total expenditure per consumer unit, all filed by the mechanism in Plan.valuation; this plan has no declared price (pass price= naming the valuation key the prices are filed under; this plan carries 'expenditure', 'income', 'indicative_price', 'next_indicative_price')
-smallest values: {'output': 0.10697366336633318, 'input_use': 0.008650214444838454, 'consumption': 0.020627792731376538, 'shared_use': 0.0, 'valuation.indicative_price': 479.517535880639}
-negative values: {'output': 0, 'input_use': 0, 'consumption': 0, 'shared_use': 0, 'valuation.indicative_price': 0}
-not checked: {'valuation.next_indicative_price': 'unregistered valuation key: the library does not know what it holds'}
+total_output:      [100.0, 25.0, 0.0]
+total_input_use:   [10.0, 22.5, 70.0]
+total_consumption: [90.0, 0.0, 0.0]
+shared_use:        [0.0, 2.5, 0.0]
+supply:            [100.0, 25.0, 1000.0]
+use:               [100.0, 25.0, 70.0]
+supply minus use:  [0.0, 0.0, 930.0]
 ```
 
-Read it line by line:
+Each line is one row of numbers per commodity, in the order grain, steel, labour. Compare them with
+the two hand-worked tables above: they are the same.
 
-- **Material balance.** Supply minus use lies between 14.9 and 45.9 for every commodity. Every
-  difference is positive: the plan leaves some of every commodity unused and asks for no more of
-  any commodity than exists. `None` in the next line means nothing stopped the calculation.
-- **Budget difference.** Not computed. The plan carries two price vectors, and the library does not
-  guess which one a budget should be reckoned in. The reason lists the keys the plan carries, so
-  you can pick one.
-- **Non-negativity.** No quantity and no price is negative. The smallest indicative price is 479.5.
-  `shared_use` has a smallest value of 0.0 because commodities that are not public goods have no
-  shared use.
-- **Not checked.** `next_indicative_price` is the prefab's own key, so the library does not know
-  whether it is a price and leaves it out.
+What each part of `small_plan.py` does:
 
-## Step 6: Declare the price
+| Line | Value | What happened |
+|---|---|---|
+| `from small_economy import economy` | the `Economy` of `small_economy.py` | Runs `small_economy.py` and takes its variable `economy`. `small_economy` is the file name without `.py`; this works because both files are in `my-research` |
+| `output=np.array([100.0, 25.0])` | `array([100.,  25.])`, shape `(2,)` | The output of output entries 0 and 1 |
+| `input_use=np.array([10.0, 20.0, 50.0, 2.5, 20.0])` | 5 numbers | The input use of input entries 0 to 4 |
+| `consumption=np.array([[50.0], [40.0]])` | `array([[50.], [40.]])`, shape `(2, 1)` | A table of 2 rows and 1 column. Each inner pair of brackets is one row |
+| `consumption_commodity=np.array([0], dtype=np.int64)` | `array([0])` | Column 0 is commodity 0, grain |
+| `shared_use=np.array([0.0, 2.5, 0.0])` | 3 numbers | One per commodity |
+| `plan = Plan(...)` | a `Plan` | The five fields put together into one plan |
+| `plan.validate(economy)` | nothing printed | Checks the plan against the economy, among other things that each array has the length the economy asks for. It stops the script with an error if a check fails |
+| `plan.total_output(economy)` | `[100.0, 25.0, 0.0]` | The first hand-worked sum |
+| `plan.total_input_use(economy)` | `[10.0, 22.5, 70.0]` | The second |
+| `plan.total_consumption(economy)` | `[90.0, 0.0, 0.0]` | The column total 90 filed under grain |
+| `plan_differences(economy, plan).material_balance` | supply, use and supply minus use, one number per commodity each | The supply-minus-use table. [Step 5](Tutorial-The-Difference-Report#step-5-the-difference-report) reads this report on dep1ex01 |
 
-`plan_differences(economy, plan, bads=..., price=...)` computes the same report for any plan, with
-your declarations:
-
-- `price=` names the `valuation` key that holds the prices.
-- `bads=` lists the commodities you count as bads, goods with negative value such as an emission.
-  The non-negativity check skips their prices, because a bad may carry a negative price.
-
-The Hahnel model has no bads, so `hahnel.bads(economy)` returns an empty array.
-
-Create `differences_declared.py`:
-
-```python
-from demplan import INDICATIVE_PRICE, load_dep1ex, plan_differences, run
-from demplan.prefabs import HahnelBook2021, hahnel
-
-economy = load_dep1ex("dep1ex01.clj.gz")
-plan = run(HahnelBook2021(), economy, seed=0).plan
-
-report = plan_differences(economy, plan, bads=hahnel.bads(economy), price=INDICATIVE_PRICE)
-budget = report.budget
-print("price key:", budget.price_key)
-print("largest budget difference:", abs(budget.difference).max())
-print("consumer 0 spends on private goods:", budget.priced_consumption[0])
-print("consumer 0 spends in total:", budget.expenditure[0])
-```
-
-`INDICATIVE_PRICE` is a name the library exports for the text `"indicative_price"`. Using the name
-instead of typing the text protects you from a spelling mistake.
-
-Run it:
-
-```sh
-python differences_declared.py
-```
-
-```text
-price key: indicative_price
-largest budget difference: 2.7284841053187847e-12
-consumer 0 spends on private goods: 2474.6665303371424
-consumer 0 spends in total: 5000.0
-```
-
-`2.7284841053187847e-12` means $`2.7 \times 10^{-12}`$: every council spends its entitlement down
-to rounding error.
-
-`priced_consumption` values each council's consumption row at the declared price. Consumer 0
-spends 2474.7 on private goods. The rest of its 5000 goes to public goods, which the Hahnel model
-charges each council at the listed price divided by the number of consumer councils.
-
-You can pass the same declarations to `run` itself, as
-`run(procedure, economy, seed=0, bads=..., price=...)`, and `run(..., differences=False)` skips the
-report.
+`total_output` and the other totals need the economy as their argument because the plan alone
+does not know which commodity each entry is. The economy's `output_commodity` and `input_commodity`
+say it.
 
 <details>
-<summary>What rounding error is</summary>
+<summary>The Python in <code>small_plan.py</code>, one piece at a time</summary>
 
-A computer stores a number with decimals to about 16 significant digits, so a long sum can be off
-in its last digits. That tiny error is called rounding error, or floating-point error, and it is
-not a gap in the plan.
+- **`Plan(output=..., input_use=..., ...)`** passes each field by name, as `seed=0` did in
+  [`first_run.py`](Tutorial-First-Run#step-2-run-a-planning-procedure): the name before each `=` is
+  the field, the value after it is the array for that field.
+- **`[[50.0], [40.0]]`** is a list of two lists. numpy reads each inner list as one row of a table.
+  `[[50.0, 0.0], [40.0, 0.0]]` would be a table of 2 rows and 2 columns.
+- **`.shape`** is the size of an array: `(2,)` means 2 numbers in a row, `(2, 1)` means 2 rows and
+  1 column.
+- **`.tolist()`** turns a numpy array into an ordinary Python list, which prints with commas:
+  `[100.0, 25.0, 0.0]` instead of `[100.  25.   0.]`.
+- **`plan.total_output(economy)`** calls a function attached to the plan, called a
+  [method](Glossary#method). The plan is what it works on; `economy` is the extra information it
+  needs.
 
 </details>
 
-## Step 7: A plan with absent fields
+<details>
+<summary>How the library adds up the totals: <code>np.bincount</code></summary>
 
-Not every mechanism has every physical quantity. A mechanism that balances totals only has no
-consumption per consumer unit. Such a mechanism declares the field absent by passing `None`.
+`total_output` and `total_input_use` are each one call to numpy's `np.bincount`. For input use:
 
-The library then refuses to treat the missing quantity as zero, because a zero would enter one side
-of a balance as a quantity that side never had.
-
-Create `absent.py`. It builds a plan by hand with production only:
-
-```python
-from demplan import Plan, PlanFieldAbsent, load_dep1ex, plan_differences, run
-from demplan.prefabs import HahnelBook2021
-
-economy = load_dep1ex("dep1ex01.clj.gz")
-full = run(HahnelBook2021(), economy, seed=0).plan
-
-# A plan that states production only: no consumption per consumer unit, no shared use.
-totals_only = Plan(
-    output=full.output,
-    input_use=full.input_use,
-    consumption=None,
-    consumption_commodity=None,
-    shared_use=None,
-)
-print("absent fields:", totals_only.absent_fields)
-
-try:
-    totals_only.total_consumption(economy)
-except PlanFieldAbsent as error:
-    print("PlanFieldAbsent:", error)
-
-report = plan_differences(economy, totals_only)
-print("material balance:", report.material_balance.why_not_computed)
-print("budget:", report.budget.why_not_computed)
-print("not checked:", dict(report.non_negativity.not_checked))
+```text
+np.bincount(economy.input_commodity, weights=plan.input_use, minlength=economy.n_commodities)
 ```
 
-`try:` and `except PlanFieldAbsent as error:` catch the error that the indented line raises, so the
-script prints the message and goes on instead of stopping.
+`np.bincount` walks along `input_commodity` and `input_use` together. At each position it adds the
+`input_use` number to a running total kept for the commodity at that position. `minlength` makes
+the result one number per commodity even when some commodity is never used, like labour in
+`total_output` here.
+
+`total_consumption` first adds each column over the consumer units, then does the same with
+`consumption_commodity` in place of `input_commodity`.
+
+</details>
+
+### What `validate` catches, and what it cannot
+
+`plan.validate(economy)` checks, among other things, the length of every array. It cannot check that each number sits at
+the right position, because a number carries no label: its meaning comes only from its position.
+
+The script below makes each mistake once. The first plan has one output for two output entries. The
+second has the right five input-use numbers, typed in a mixed order: farm grain, farm steel,
+steelworks steel, farm labour, steelworks labour. Save it as `small_mistakes.py`:
+
+```python
+import numpy as np
+from demplan import Plan, SchemaError, plan_differences
+from small_economy import economy
+
+# Mistake 1: one output for two output entries.
+short = Plan(
+    output=np.array([100.0]),
+    input_use=np.array([10.0, 20.0, 50.0, 2.5, 20.0]),
+    consumption=np.array([[50.0], [40.0]]),
+    consumption_commodity=np.array([0], dtype=np.int64),
+    shared_use=np.array([0.0, 2.5, 0.0]),
+)
+try:
+    short.validate(economy)
+except SchemaError as error:
+    print("SchemaError:", error)
+
+# Mistake 2: the right five numbers, typed in the order farm grain, farm steel,
+# steelworks steel, farm labour, steelworks labour.
+mixed = Plan(
+    output=np.array([100.0, 25.0]),
+    input_use=np.array([10.0, 20.0, 2.5, 50.0, 20.0]),
+    consumption=np.array([[50.0], [40.0]]),
+    consumption_commodity=np.array([0], dtype=np.int64),
+    shared_use=np.array([0.0, 2.5, 0.0]),
+)
+mixed.validate(economy)
+print("total_input_use:  ", mixed.total_input_use(economy).tolist())
+print("supply minus use: ", plan_differences(economy, mixed).material_balance.difference.tolist())
+```
 
 Run it:
 
 ```sh
-python absent.py
+python small_mistakes.py
 ```
 
 ```text
-absent fields: ('consumption', 'consumption_commodity', 'shared_use')
-PlanFieldAbsent: Plan.consumption is absent from this plan, and total_consumption needs it because it sums the consumption block over consumer units and files each column under the commodity that column stands for. If your mechanism has no such quantity, total_consumption does not apply to it; if it has one, pass it instead of None.
-material balance: Plan.consumption and Plan.shared_use are declared absent, so use by consumer units is not known and supply minus use cannot be formed; output, input use and endowment are still reported
-budget: the budget difference needs a price, income per consumer unit and total expenditure per consumer unit, all filed by the mechanism in Plan.valuation; this plan has no declared price (pass price= naming the valuation key the prices are filed under; this plan carries no valuation key); no valuation['income']; no valuation['expenditure']
-not checked: {'consumption': 'declared absent by the plan', 'shared_use': 'declared absent by the plan'}
+SchemaError: Plan.output has 1 entry but the economy has 2 output entries
+total_input_use:   [10.0, 70.0, 22.5]
+supply minus use:  [0.0, -47.5, 977.5]
 ```
 
-The material balance still reports supply and the parts of use it knows: `balance.total_output`,
-`balance.endowment` and `balance.total_input_use`. Only `use` and `difference` are `None`.
+The first line is mistake 1. `validate` counted one number in `output` and two output entries in
+the economy, and said so. `try:` and `except SchemaError as error:` catch that error, so the script
+prints the message and goes on instead of stopping.
 
-`output` and `input_use` cannot be absent: every mechanism that plans production has both, and
-`Plan` refuses `None` in either.
+The next two lines are mistake 2. `validate` raised nothing, because the lengths are right. But the
+numbers now line up with the wrong commodities:
 
-## Every reason a number is not computed
+```text
+input entry         0      1      2      3      4
+input_commodity     0      1      2      1      2
+input_use           10.0   20.0   2.5    50.0   20.0
+                                  ↑      ↑
+                    2.5 is now read as labour, 50.0 as steel
+```
 
-A number the report cannot form is `None`, never 0 and never NaN, and the library never borrows
-another quantity to fill it in. The reason tells you what is missing.
+Steel now adds $`20 + 50 = 70`$ and labour $`2.5 + 20 = 22.5`$. Supply minus use shows a shortage
+of 47.5 tonnes of steel that the plan you meant does not have.
 
-NaN ("not a number") is the value a computer gives a calculation that has no defined result, such
-as 0 divided by 0.
+To avoid it, build `input_use` in the order of the economy's input entries, and add up a few totals
+by hand, as above, before you trust a new plan.
 
-| Where | Reason (how the text starts) | What it means | What you can do |
-|---|---|---|---|
-| `material_balance.why_not_computed` | `Plan.consumption ... declared absent` or `Plan.shared_use ... declared absent` | The plan has no use by consumer units, so supply minus use cannot be formed | Nothing, if your mechanism has no such quantity; otherwise fill the field |
-| `budget.why_not_computed` | `... this plan has no declared price (pass price= ...` | You did not name the price key | Pass `price=` with one of the keys the reason lists that holds prices; `income` and `expenditure` are refused |
-| `budget.why_not_computed` | `... no valuation['<key>'] (the declared price)` | The key you named with `price=` is not in the plan | Check the spelling, or use a key the plan carries |
-| `budget.why_not_computed` | `... no valuation['income']` or `... no valuation['expenditure']` | The mechanism did not file income or expenditure per consumer unit | Nothing, if the mechanism has no budgets |
-| `non_negativity.not_checked` | `declared absent by the plan` | The field is absent | Nothing |
-| `non_negativity.not_checked` | `unregistered valuation key: the library does not know what it holds` | A `valuation` key outside the five registered ones | Check it yourself if it matters to you |
-| `non_negativity.not_checked` | `no entries to check` | The field or price has no entries, or a price has entries only for commodities you declared bads | Nothing |
-| `non_negativity.not_checked` | `every entry is NaN` | Every entry of the field or price is NaN (undefined) | Find out why your mechanism left the whole field undefined |
+## Key points
 
-In the budget reason, the missing items are listed in a fixed order, separated by semicolons: the
-price first, then income, then expenditure.
+- A plan has a physical layer of five fields, `output`, `input_use`, `consumption`,
+  `consumption_commodity` and `shared_use`, and an extension layer, `valuation` and `extra`.
+- `output` has one number per output entry and `input_use` one per input entry, in the economy's
+  order. The economy says which commodity each number is; the plan says how much.
+- `consumption` is a table with one row per consumer unit; `consumption_commodity` names the
+  commodity of each column.
+- Supply is total output plus endowment; use is total input use plus total consumption plus shared
+  use. Supply minus use is the material balance.
+- `validate` checks the length of every array. It cannot check that a number sits at the right
+  position.
+
+## Exercises
+
+1. Say the farm makes 200 tonnes of grain instead of 100, and its input use follows its
+   coefficients. The steelworks, the consumption and the shared use stay as in `small_plan.py`.
+   Work out `input_use` and supply minus use by hand, then check with the script.
+
+<details>
+<summary>Answer</summary>
+
+The farm's three entries become $`0.1 \times 200 = 20`$, $`0.2 \times 200 = 40`$ and
+$`0.5 \times 200 = 100`$, so `input_use` is `[20.0, 40.0, 100.0, 2.5, 20.0]`. Supply minus use:
+
+- grain: $`200 - (20 + 90 + 0) = 90`$;
+- steel: $`25 - (40 + 2.5 + 0 + 2.5) = -20`$, a shortage, because the steelworks still makes 25;
+- labour: $`1000 - (100 + 20) = 880`$.
+
+In `small_plan.py`, change `output` to `np.array([200.0, 25.0])` and `input_use` to
+`np.array([20.0, 40.0, 100.0, 2.5, 20.0])`. It prints:
+
+```text
+total_output:      [200.0, 25.0, 0.0]
+total_input_use:   [20.0, 42.5, 120.0]
+total_consumption: [90.0, 0.0, 0.0]
+shared_use:        [0.0, 2.5, 0.0]
+supply:            [200.0, 25.0, 1000.0]
+use:               [110.0, 45.0, 120.0]
+supply minus use:  [90.0, -20.0, 880.0]
+```
+
+</details>
+
+2. You leave out the last number of `input_use` in `small_plan.py`. Which line of the script
+   stops, and what does it say?
+
+<details>
+<summary>Answer</summary>
+
+`plan.validate(economy)` stops the script: `input_use` has one number per input entry, and the
+economy has five. Caught with `try:` and `except SchemaError as error:`, as in `small_mistakes.py`,
+the message reads:
+
+```text
+SchemaError: Plan.input_use has 4 entries but the economy has 5 unit inputs
+```
+
+</details>
 
 ## Next
 
-[Tutorial: Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution).
+[Tutorial: Reading the dep1ex01 plan](Tutorial-Reading-The-dep1ex01-Plan).

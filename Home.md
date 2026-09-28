@@ -27,28 +27,45 @@ what the library can and cannot do yet.
 ## Tutorial
 
 The tutorial takes you from installing Python to running, checking and publishing your own
-planning mechanism. Follow the pages in order; each one starts where the last one stopped.
+planning mechanism. It has twelve chapters; most go on over one to three more pages, named after
+the chapter below and listed in the sidebar. Follow the pages in order; each one starts where the
+last one stopped.
 
 1. [Before you start](Tutorial-Before-You-Start): what demplan is and is not, what you need,
    and the words used throughout.
 2. [Installing](Tutorial-Installing): Python, a virtual environment and the library, on
-   Windows, macOS and Linux.
+   Windows, macOS and Linux; continued in [Installing demplan](Tutorial-Installing-Demplan).
+   [Updating and troubleshooting](Tutorial-Updating-And-Troubleshooting) is for when a step fails.
 3. [First run](Tutorial-First-Run): load a published economy, run the Hahnel procedure, read
-   the result.
-4. [Reading a plan](Tutorial-Reading-A-Plan): every field of a plan, and the report of what
-   it leaves over or short.
-5. [Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution):
-   the linear-programming benchmark and what it assumes.
-6. [Several periods](Tutorial-Several-Periods): static and evolving economies, warm starts.
-7. [Real input-output data](Tutorial-Real-Input-Output-Data): the World Input-Output Database.
-8. [Building your own economy](Tutorial-Building-Your-Own-Economy): by hand or from a
-   spreadsheet.
-9. [Writing your own procedure](Tutorial-Writing-Your-Own-Procedure): the Python classes a
-   procedure needs, and the one-method interface.
-10. [Checking your mechanism](Tutorial-Checking-Your-Mechanism): differences, homogeneity,
-    technology margins.
-11. [Reproducible results](Tutorial-Reproducible-Results): recording a run, and what to
-    publish with a paper.
+   the result; continued in [Rounds and settings](Tutorial-Rounds-And-Settings).
+4. [How an economy is stored](Tutorial-How-An-Economy-Is-Stored): the arrays that hold each
+   unit's inputs and outputs.
+5. [Reading a plan](Tutorial-Reading-A-Plan): every field of a plan, and the report of what
+   it leaves over or short; continued in [Reading the dep1ex01 plan](Tutorial-Reading-The-dep1ex01-Plan)
+   and [The difference report](Tutorial-The-Difference-Report).
+6. [Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution):
+   the linear-programming benchmark and what it assumes; continued in
+   [Comparing on dep1ex01](Tutorial-Comparing-On-dep1ex01).
+7. [Several periods](Tutorial-Several-Periods): static and evolving economies, warm starts;
+   continued in [The two-year experiment](Tutorial-The-Two-Year-Experiment) and
+   [Your own evolution rule](Tutorial-Your-Own-Evolution-Rule).
+8. [Real input-output data](Tutorial-Real-Input-Output-Data): the World Input-Output Database;
+   continued in [Loading WIOD](Tutorial-Loading-WIOD), [Labour in WIOD](Tutorial-WIOD-Labour)
+   and [The observed plan](Tutorial-The-Observed-Plan).
+9. [Building your own economy](Tutorial-Building-Your-Own-Economy): by hand or from a
+   spreadsheet; continued in [An economy from a spreadsheet](Tutorial-Economy-From-A-Spreadsheet)
+   and [Changing an economy](Tutorial-Changing-An-Economy).
+10. [Writing your own procedure](Tutorial-Writing-Your-Own-Procedure): the Python classes a
+    procedure needs, and the one-method interface; continued in
+    [An iterative procedure](Tutorial-An-Iterative-Procedure) and
+    [Using the seed](Tutorial-Using-The-Seed).
+11. [Checking your mechanism](Tutorial-Checking-Your-Mechanism): differences, homogeneity,
+    technology margins; continued in
+    [Bads and technology margins](Tutorial-Bads-And-Technology-Margins) and
+    [Homogeneity and determinism](Tutorial-Homogeneity-And-Determinism).
+12. [Reproducible results](Tutorial-Reproducible-Results): recording a run, and what to
+    publish with a paper; continued in [The run configuration](Tutorial-The-Run-Configuration)
+    and [Repeating a run](Tutorial-Repeating-A-Run).
 
 ## Mechanisms
 

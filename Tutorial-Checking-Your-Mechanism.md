@@ -1,48 +1,176 @@
 # Tutorial: Checking your mechanism
 
-This page shows the checks demplan can run on a mechanism's plans. Each section is one check: a
-script to save, the command to run it, and the output you should see.
+This page and the next two show the checks demplan can run on a mechanism's plans. This page reads
+the three reports every run carries, on your own economy, and shows how to declare the price a
+budget is reckoned in. [Bads and technology margins](Tutorial-Bads-And-Technology-Margins) declares
+the commodities that are bads and checks a plan against a technology, and
+[Homogeneity and determinism](Tutorial-Homogeneity-And-Determinism) runs a procedure more than once
+to see whether its plan depends on where it starts or on the unit of account, and whether the same
+seed gives the same plan.
 
-| Section | What you do |
-|---|---|
-| [The three reports every run carries](#the-three-reports-every-run-carries) | Read the three reports every run carries |
-| [Declaring the price](#declaring-the-price) | Declare which valuation holds your prices |
-| [Declaring bads](#declaring-bads) | Declare which commodities are bads |
-| [Does the plan depend on where the procedure starts?](#does-the-plan-depend-on-where-the-procedure-starts) | Test whether a procedure's plan depends on where it starts or on the unit of account |
-| [Checking a plan against a technology](#checking-a-plan-against-a-technology) | Check a plan against a technology, including one you write yourself |
+Each check starts with the question it answers and a small example worked out by hand. Then a
+script lets the library do the same. As on the pages before, what earlier pages explained is
+recalled in a sentence and linked.
 
-**Before this page:** [Tutorial: Writing your own procedure](Tutorial-Writing-Your-Own-Procedure).
+**Before this page:** [Tutorial: Using the seed](Tutorial-Using-The-Seed).
+
+## What you will learn
+
+- Work out a material balance, a non-negativity check and a budget difference by hand, and read
+  the same numbers from `plan_differences`.
+- Call `plan_differences` on any plan you hold, not only on the one `run` returns.
+- Declare with `price=` which valuation key holds the prices, and read the budget report.
+
+| Section | What you do | You save |
+|---|---|---|
+| [A reminder: the economy and the plan](#a-reminder-the-economy-and-the-plan) | Recall the economy and the plan the first checks read | |
+| [The three reports every run carries](#the-three-reports-every-run-carries) | Work out a material balance and a non-negativity check by hand, then read the three reports every run carries | `differences_own.py` |
+| [Declaring the price](#declaring-the-price) | Work out a budget by hand, then declare which valuation holds your prices | `budget_by_hand.py`, `budget_hahnel.py` |
 
 ## Before you begin
 
 Open a terminal in the `my-research` folder with the environment active, as in
-[Each time you come back](Tutorial-Installing#each-time-you-come-back).
+[Each time you come back](Tutorial-Installing-Demplan#each-time-you-come-back).
 
-The scripts here import `my_economy.py` and `quantity_iteration.py` from the last two pages, and
-some read `dep1ex01.clj.gz`. All three must be in the `my-research` folder.
+The scripts here import `my_economy.py` and `quantity_iteration.py`, and `budget_hahnel.py` reads
+`dep1ex01.clj.gz`. All three must be in the `my-research` folder.
+
+- `my_economy.py` is the file you saved in
+  [Typing it in](Tutorial-Building-Your-Own-Economy#typing-it-in).
+- `quantity_iteration.py` is the file you saved in
+  [An iterative procedure](Tutorial-An-Iterative-Procedure#an-iterative-procedure).
+- `dep1ex01.clj.gz` is the data file you downloaded in
+  [Step 1 of the first run](Tutorial-First-Run#step-1-download-the-data-file).
 
 Each script below goes into that folder; run it with `python <name>.py`.
 
 > [!NOTE]
-> Every check on this page states numbers. None of them says "pass" or "fail", and none carries a
-> tolerance: which gap is small enough is your statement, made in your paper. See the
+> Every check on this page and the next two states numbers. None of them says "pass" or "fail",
+> and none carries a tolerance: which gap is small enough is your statement, made in your paper. See the
 > [glossary](Glossary) entries [difference](Glossary#difference) and
 > [N/A reason](Glossary#na-reason).
+
+## A reminder: the economy and the plan
+
+The first checks on this page read one plan: the plan `QuantityIteration` makes for the economy of
+`my_economy.py`. As a reminder, that economy is:
+
+- Commodities: 0 grain, 1 steel, 2 labour. The [endowment](Glossary#endowment) is 1,000 hours of
+  labour and nothing else.
+- Producing unit 0, the farm, uses 0.1 grain, 0.2 steel and 0.5 labour for each tonne of grain.
+- Producing unit 1, the steelworks, uses 0.1 steel and 0.8 labour for each tonne of steel.
+- Consumer unit 0, north, requests 60 grain and 5 steel; consumer unit 1, south, requests 40 grain
+  and 5 steel.
+
+`QuantityIteration` raises output round by round until it covers the requests plus what production
+itself uses. After 14 rounds it returns this plan:
+
+| Field of the plan | One entry per | Value, rounded to 2 decimals |
+|---|---|---|
+| `output` | output entry: the farm's grain, the steelworks' steel | `[111.11, 35.80]` |
+| `input_use` | input entry | `[11.11, 22.22, 55.56, 3.58, 28.64]` |
+| `consumption` | consumer unit (row) and requested commodity (column) | `[[60, 5], [40, 5]]` |
+| `consumption_commodity` | column of `consumption` | `[0, 1]`: grain, steel |
+| `shared_use` | commodity | `[0, 0, 0]` |
+
+Each input entry's use is its coefficient times the output of the unit that owns it. Unit 0 is the
+farm, unit 1 the steelworks:
+
+```text
+input entry      0        1        2        3        4
+unit             0        0        0        1        1
+commodity        grain    steel    labour   steel    labour
+coefficient      0.1      0.2      0.5      0.1      0.8
+unit's output    111.11   111.11   111.11   35.80    35.80
+input_use        11.11    22.22    55.56    3.58     28.64
+```
+
+For example, the farm's steel is $`0.2 \times 111.11 = 22.22`$ tonnes, and the steelworks' labour
+is $`0.8 \times 35.80 = 28.64`$ hours. [Tutorial: Reading a plan](Tutorial-Reading-A-Plan) explains
+every field of a plan.
 
 ## The three reports every run carries
 
 `run` hands each plan to `plan_differences` and attaches the result as `result.differences`.
+[Step 5: The difference report](Tutorial-The-Difference-Report#step-5-the-difference-report) read
+its three parts on dep1ex01: `material_balance` per commodity, `budget` per consumer unit and
+`non_negativity` per field of the plan.
 
 You can also call `plan_differences(economy, plan)` yourself on any plan: one from `run`, one
-from the reference solution, or one read from someone else's output. It returns three reports:
+from the reference solution, or one read from someone else's output. The next three subsections
+work out each report by hand on your own economy. Then `differences_own.py` lets the library
+compute all three.
 
-| Report | One number per | What it holds |
-|---|---|---|
-| `material_balance` | commodity | Supply (output plus endowment), use (input use plus consumption plus shared use), and supply minus use |
-| `budget` | consumer unit | Income minus expenditure, when the plan carries a price, an income and an expenditure |
-| `non_negativity` | field of the plan | The smallest value and the number of negative values in each quantity and each price |
+### Material balance: does the plan use more than there is?
 
-Save this as `differences_own.py`:
+As a reminder from
+[Supply minus use, worked by hand](Tutorial-Reading-A-Plan#supply-minus-use-worked-by-hand), the
+[material balance](Glossary#material-balance) is, for each commodity, supply minus use: supply is
+output plus endowment, use is input use plus consumption plus shared use. A negative difference is
+a shortfall: the plan uses more than it supplies. A positive difference is left over.
+
+**A plan with a shortfall.** In [A first procedure](Tutorial-Writing-Your-Own-Procedure#a-first-procedure),
+`first_procedure.py` made exactly what the consumer units requested: 100 grain and 10 steel. Here
+is its balance, worked out commodity by commodity:
+
+| Commodity | Supply | Input use | Consumption | Use | Difference |
+|---|---|---|---|---|---|
+| grain | output 100, endowment 0: 100 | farm $`0.1 \times 100 = 10`$ | $`60 + 40 = 100`$ | 110 | $`100 - 110 = -10`$ |
+| steel | output 10, endowment 0: 10 | farm $`0.2 \times 100 = 20`$, steelworks $`0.1 \times 10 = 1`$: 21 | $`5 + 5 = 10`$ | 31 | $`10 - 31 = -21`$ |
+| labour | output 0, endowment 1000: 1000 | farm $`0.5 \times 100 = 50`$, steelworks $`0.8 \times 10 = 8`$: 58 | 0 | 58 | $`1000 - 58 = 942`$ |
+
+These are the numbers that page printed, `[-10.0, -21.0, 942.0]`: the plan is 10 grain and 21
+steel short, because the farm and the steelworks use grain and steel nobody made for them.
+
+**The plan of `QuantityIteration`.** The same sums for the plan in the reminder table:
+
+| Commodity | Supply | Input use | Consumption | Use | Difference |
+|---|---|---|---|---|---|
+| grain | 111.11 | farm 11.11 | 100 | 111.11 | 0 |
+| steel | 35.80 | farm 22.22, steelworks 3.58: 25.80 | 10 | 35.80 | 0 |
+| labour | 1000 | farm 55.56, steelworks 28.64: 84.20 | 0 | 84.20 | 915.80 |
+
+Grain and steel balance, and 915.80 hours of labour are left unused. `differences_own.py` below
+prints these numbers.
+
+### Non-negativity: is any quantity below zero?
+
+The [non-negativity check](Glossary#non-negativity-check) asks whether the plan contains a
+negative quantity or a negative price. For each field it reports the smallest value and how many
+values are below zero. For a small example, take the four values `[3.0, -1.5, 0.0, -0.2]`:
+
+| Value | Below zero? |
+|---|---|
+| 3.0 | no |
+| −1.5 | yes |
+| 0.0 | no: zero is not negative |
+| −0.2 | yes |
+
+The smallest value is −1.5, and 2 values are negative.
+
+For the plan of `QuantityIteration`, the smallest value of each field is:
+
+- `output`: 35.80, the steelworks' steel;
+- `input_use`: 3.58, the steelworks' steel;
+- `consumption`: 5, the steel each consumer unit requests;
+- `shared_use`: 0.
+
+So no field has a negative value.
+
+### Budget: does each consumer unit spend what it earns?
+
+The [budget difference](Glossary#budget-difference) answers: does each consumer unit spend exactly
+its income? It is income minus expenditure, one number per consumer unit.
+
+It needs three things the mechanism files in the plan: a price per commodity, an income per
+consumer unit and an expenditure per consumer unit. `QuantityIteration` computes no prices, so for
+its plan there is nothing to compute; the report says so. [Declaring the price](#declaring-the-price)
+works out a budget by hand for a plan that has prices.
+
+### Running the three reports
+
+`differences_own.py` runs `QuantityIteration` on your economy and prints the parts of each of the
+three reports. Save this as `differences_own.py`:
 
 ```python
 from demplan import plan_differences, run
@@ -80,12 +208,104 @@ negative entries: {'output': 0, 'input_use': 0, 'consumption': 0, 'shared_use': 
 not checked: {}
 ```
 
-**Material balance.** Grain and steel balance; 915.8 hours of labour are unused. A negative
-difference means the plan uses more of a commodity than it supplies.
+The first three lines are the material balance you worked out by hand. The next subsection goes
+through the script line by line.
 
-**Budget.** `QuantityIteration` computes no prices, so there is no budget to form. The report
-does not print 0 or NaN in its place. It sets the number to `None` and says in
-`why_not_computed` which inputs are missing.
+### Reading `differences_own.py` line by line
+
+**The imports** bring `plan_differences`, which computes the three reports, `run`, the `economy`
+of `my_economy.py` and the class `QuantityIteration`, as in the scripts of
+[An iterative procedure](Tutorial-An-Iterative-Procedure#running-it).
+
+**The plan and its report.**
+
+```python
+procedure = QuantityIteration(requests=((60.0, 5.0), (40.0, 5.0)), goods=(0, 1))
+plan = run(procedure, economy, seed=0).plan
+report = plan_differences(economy, plan)
+```
+
+| Line | Value | What happened |
+|---|---|---|
+| `procedure = QuantityIteration(...)` | `QuantityIteration(requests=((60.0, 5.0), (40.0, 5.0)), goods=(0, 1), tolerance=1e-09, max_rounds=1000, random_start=False)` | The procedure is built with two settings: north requests 60 grain and 5 steel, south 40 grain and 5 steel; `goods=(0, 1)` says the two columns are commodities 0 and 1. The other three settings keep their defaults. |
+| `run(procedure, economy, seed=0)` | a `RunResult` | The procedure ran for 14 rounds. The result holds the plan, a summary of the run and the run's own difference report. |
+| `.plan` | a `Plan` | The plan in the reminder table: output `[111.11, 35.80]`. |
+| `report = plan_differences(economy, plan)` | a `PlanDifferences` | The three reports, under the names `material_balance`, `budget` and `non_negativity`. |
+
+`run` has already attached the same report as `result.differences`. This script calls
+`plan_differences` itself to show that it works on any plan you hold.
+
+**The material balance.**
+
+```python
+balance = report.material_balance
+print("supply:", balance.supply.round(2).tolist())
+print("use:", balance.use.round(2).tolist())
+print("difference:", balance.difference.round(2).tolist())
+```
+
+`balance` holds every part of the sums you did by hand, one array entry per commodity (grain,
+steel, labour). The script prints three of them; here are all of them:
+
+| Field of `balance` | Value | What it is |
+|---|---|---|
+| `total_output` | `[111.11, 35.80, 0.0]` | Output per commodity: grain from the farm, steel from the steelworks, no unit makes labour |
+| `endowment` | `[0.0, 0.0, 1000.0]` | The economy's endowment |
+| `supply` | `[111.11, 35.80, 1000.0]` | `total_output` plus `endowment` |
+| `total_input_use` | `[11.11, 25.80, 84.20]` | Input use per commodity, summed over the units |
+| `total_consumption` | `[100.0, 10.0, 0.0]` | Consumption per commodity, summed over the consumer units |
+| `shared_use` | `[0.0, 0.0, 0.0]` | The plan's shared use |
+| `use` | `[111.11, 35.80, 84.20]` | `total_input_use` plus `total_consumption` plus `shared_use` |
+| `difference` | $`[-9.9 \times 10^{-13},\ -2.8 \times 10^{-11},\ 915.80]`$ | `supply` minus `use` |
+| `why_not_computed` | `None` | Nothing stopped the calculation |
+
+`.round(2).tolist()` rounds each entry to 2 decimals and prints the array as a list, as in
+[`small_reference.py`](Tutorial-Comparing-With-The-Reference-Solution#reading-small_referencepy-line-by-line).
+After rounding, the two tiny differences print as `-0.0`.
+
+**The budget.**
+
+```python
+print("budget:", report.budget.why_not_computed)
+```
+
+The plan carries no price, income or expenditure, so every number of the budget report is `None`:
+`price_key` (no `price=` was passed), `income`, `expenditure`, `difference` and
+`priced_consumption`. `why_not_computed` holds the sentence on the fourth line of the output.
+
+**Non-negativity.**
+
+```python
+check = report.non_negativity
+print("smallest value:", dict(check.minimum))
+print("negative entries:", dict(check.negative_count))
+print("not checked:", dict(check.not_checked))
+```
+
+`check` has three fields, each a lookup from a field name to a value:
+
+| Field of `check` | Value | What it holds |
+|---|---|---|
+| `minimum` | `{'output': 35.80…, 'input_use': 3.58…, 'consumption': 5.0, 'shared_use': 0.0}` | The smallest value of each field, as worked out above |
+| `negative_count` | `{'output': 0, 'input_use': 0, 'consumption': 0, 'shared_use': 0}` | How many values of each field are below zero |
+| `not_checked` | `{}` | Fields that were not checked, with the reason; empty here |
+
+The report keeps these lookups read-only. `dict(...)` copies each into an ordinary dictionary, as
+in [`differences.py`](Tutorial-The-Difference-Report#step-5-the-difference-report); `{}` is an
+empty one.
+
+### Reading the output
+
+**Material balance.** Grain and steel balance; 915.8 hours of labour are unused.
+
+The `-0.0` for grain and steel are the two tiny differences in the table above,
+$`-9.9 \times 10^{-13}`$ and $`-2.8 \times 10^{-11}`$, rounded to 2 decimals. `QuantityIteration`
+stops once the change per round is below its tolerance, so a tiny shortfall remains.
+
+**Budget.** `QuantityIteration` computes no prices, so there is no budget to form. As
+[Every reason a number is not computed](Tutorial-The-Difference-Report#every-reason-a-number-is-not-computed)
+lists, the number is `None`, never 0 or NaN, and `why_not_computed` names the missing inputs. Here
+it names three: no declared price, no `valuation['income']`, no `valuation['expenditure']`.
 
 A mechanism without prices has no budget difference, and your results table should say so
 rather than show a zero.
@@ -95,8 +315,9 @@ declares absent, and any valuation key the library does not know.
 
 ## Declaring the price
 
-The budget difference is computed only when you name, with `price=`, the key your prices are
-filed under.
+As in [Step 6: Declare the price](Tutorial-The-Difference-Report#step-6-declare-the-price), the
+budget difference is computed only when you name, with `price=`, the key your prices are filed
+under.
 
 A plan can carry several price vectors in its [valuation](Glossary#valuation) bag.
 `HahnelBook2021` files two:
@@ -107,7 +328,118 @@ A plan can carry several price vectors in its [valuation](Glossary#valuation) ba
 Which one a budget is reckoned in is your statement. The budget also needs the keys `income` and
 `expenditure`, one number per consumer unit.
 
-Save this as `budget_hahnel.py`:
+The valuation bag is a dictionary of named arrays that travels with the plan. The mechanism decides
+what it puts there; the library reads a key only when you name it.
+
+### A budget by hand
+
+Take the plan of `QuantityIteration` again, and make up three things a priced mechanism would file:
+
+- a price per commodity: grain 2, steel 10, labour 1;
+- an income per consumer unit: north 180, south 130;
+- an expenditure per consumer unit: north 170, south 130.
+
+The budget difference is income minus expenditure:
+
+| Consumer unit | Income | Expenditure | Income minus expenditure |
+|---|---|---|---|
+| 0 north | 180 | 170 | $`180 - 170 = 10`$ |
+| 1 south | 130 | 130 | $`130 - 130 = 0`$ |
+
+North leaves 10 unspent; south spends its whole income.
+
+The library takes income and expenditure as the mechanism filed them. It does not compute
+expenditure from the plan, because a mechanism can let a consumer unit spend on things outside its
+consumption row. It reports the consumption row valued at the price separately, as
+`priced_consumption`, so you can compare the two:
+
+| Consumer unit | Consumption | Valued at grain 2, steel 10 |
+|---|---|---|
+| 0 north | 60 grain, 5 steel | $`60 \times 2 + 5 \times 10 = 170`$ |
+| 1 south | 40 grain, 5 steel | $`40 \times 2 + 5 \times 10 = 130`$ |
+
+Here both match the expenditure, so neither unit spent anything outside its consumption row.
+
+The script below files the made-up numbers in the plan and lets the library compute the same
+report. Save this as `budget_by_hand.py`:
+
+```python
+import dataclasses
+
+import numpy as np
+from demplan import INDICATIVE_PRICE, plan_differences, run
+from my_economy import economy
+from quantity_iteration import QuantityIteration
+
+plan = run(QuantityIteration(((60.0, 5.0), (40.0, 5.0)), goods=(0, 1)), economy, seed=0).plan
+
+# Made-up numbers: a price per commodity, and each consumer unit's income and spending.
+priced = dataclasses.replace(plan, valuation={
+    INDICATIVE_PRICE: np.array([2.0, 10.0, 1.0]),
+    "income": np.array([180.0, 130.0]),
+    "expenditure": np.array([170.0, 130.0]),
+})
+
+budget = plan_differences(economy, priced, price=INDICATIVE_PRICE).budget
+print("income:", budget.income.tolist())
+print("expenditure:", budget.expenditure.tolist())
+print("income minus expenditure:", budget.difference.tolist())
+print("consumption at the price:", budget.priced_consumption.tolist())
+```
+
+```sh
+python budget_by_hand.py
+```
+
+```text
+income: [180.0, 130.0]
+expenditure: [170.0, 130.0]
+income minus expenditure: [10.0, 0.0]
+consumption at the price: [170.0, 130.0]
+```
+
+Every number is one from the two tables above.
+
+Line by line:
+
+| Line | Value | What happened |
+|---|---|---|
+| `plan = run(QuantityIteration(((60.0, 5.0), (40.0, 5.0)), goods=(0, 1)), economy, seed=0).plan` | the plan of the reminder table | The same procedure as in `differences_own.py`. The requests are passed without writing `requests=`, because they are the procedure's first setting. |
+| `priced = dataclasses.replace(plan, valuation={...})` | a copy of `plan` with a filled valuation bag | Every other field is copied from `plan`. |
+| `INDICATIVE_PRICE: np.array([2.0, 10.0, 1.0])` | one price per commodity: grain, steel, labour | `INDICATIVE_PRICE` is the text `"indicative_price"` |
+| `"income": np.array([180.0, 130.0])` | one income per consumer unit: north, south | |
+| `"expenditure": np.array([170.0, 130.0])` | one expenditure per consumer unit | |
+| `plan_differences(economy, priced, price=INDICATIVE_PRICE)` | a `PlanDifferences` | `price=` names the key the prices are under |
+| `.budget` | the budget report | Its fields are in the table below |
+
+| Field of `budget` | Value |
+|---|---|
+| `price_key` | `'indicative_price'` |
+| `income` | `[180.0, 130.0]` |
+| `expenditure` | `[170.0, 130.0]` |
+| `difference` | `[10.0, 0.0]` |
+| `priced_consumption` | `[170.0, 130.0]` |
+| `why_not_computed` | `None`: all three inputs were there |
+
+<details>
+<summary>The Python in <code>budget_by_hand.py</code>, one piece at a time</summary>
+
+- **`dataclasses.replace(plan, valuation={...})`** copies `plan` with a new valuation bag, as
+  [`my_rule.py`](Tutorial-Your-Own-Evolution-Rule#step-5-the-same-rule-with-the-cross-period-report)
+  copied an economy. A plan cannot be changed after it is built.
+- **`{key: value, ...}`** written over several lines is still one dictionary. The lines end with
+  commas, and the closing `}` and `)` end it.
+- **`INDICATIVE_PRICE: ...`** uses the constant as a key; `"income": ...` uses text typed directly.
+  Both keys are text.
+
+</details>
+
+### The budget of a dep1ex01 plan
+
+The same report on the plan `HahnelBook2021` makes for dep1ex01, which has 30,000 consumer
+councils. This plan carries the price, income and expenditure itself.
+[Step 6](Tutorial-The-Difference-Report#step-6-declare-the-price) read its largest gap; this script
+also prints the first three councils. Save this as `budget_hahnel.py`:
 
 ```python
 import numpy as np
@@ -137,8 +469,32 @@ largest income minus expenditure: 2.7e-12
 
 Every consumer council spends its whole income, to within rounding.
 
+Line by line:
+
+| Line | Value | What happened |
+|---|---|---|
+| `economy = load_dep1ex("dep1ex01.clj.gz")` | an `Economy` with 500 commodities, 30,000 producing units and 30,000 consumer units | `load_dep1ex` reads a [dep1ex](Glossary#dep1ex) file, as on the first-run page |
+| `plan = run(HahnelBook2021(), economy, seed=0).plan` | a `Plan` | The [prefab](Glossary#prefab) `HahnelBook2021` ran with its default settings; the plan's valuation bag holds four keys: `expenditure`, `income`, `indicative_price`, `next_indicative_price` |
+| `plan_differences(economy, plan, price=INDICATIVE_PRICE)` | a `PlanDifferences` | The price is declared, so the budget is computed |
+| `budget = plan_differences(...).budget` | the budget report | `.budget` takes one of the three reports |
+| `budget.price_key` | `'indicative_price'` | The key you declared, repeated in the report |
+| `budget.income[:3]` | `[5000.0, 5000.0, 5000.0]` | `[:3]` takes entries 0, 1 and 2: the first three councils |
+| `budget.expenditure[:3]` | `[5000.0, 5000.0, 5000.0]` | |
+| `budget.difference[:3]` | $`[0.0,\ -9.1 \times 10^{-13},\ 0.0]`$ | Income minus expenditure of the first three councils; not printed by the script |
+| `np.abs(budget.difference)` | 30,000 values, each at 0 or above | `np.abs` drops the sign of every entry |
+| `.max()` | `2.7284841053187847e-12` | The largest gap over all 30,000 councils |
+| `f"{...:.1e}"` | `'2.7e-12'` | The same number written with one decimal, in powers of ten |
+
+`2.7e-12` means $`2.7 \times 10^{-12}`$: the largest gap is a rounding error in the twelfth
+decimal place.
+
 `INDICATIVE_PRICE` is the constant `"indicative_price"`. You can pass `price=` to `run` as well,
 and every run's report then carries the budget.
+
+`[:3]` is a slice, as in
+[How inputs and outputs are stored](Tutorial-How-An-Economy-Is-Stored#step-3-the-offsets-mark-where-each-block-starts):
+entries 0 up to, but not including, 3, the same as `[0:3]`. The format `:.1e` works as in
+[`wiod_observed.py`](Tutorial-The-Observed-Plan#wiod_observedpy-line-by-line).
 
 <details>
 <summary>Why the key is a constant, and what a wrong <code>price=</code> does</summary>
@@ -153,428 +509,69 @@ missing key.
 
 </details>
 
-## Declaring bads
+## Key points
 
-`bads=` lists the commodities you count as bads; the non-negativity report then skips their
-prices. It still checks their quantities: a negative quantity of smoke is still negative.
+- `plan_differences(economy, plan)` computes the three reports for any plan you hold; `run`
+  attaches the same reports as `result.differences`.
+- A negative material balance is a shortfall. The plan of `QuantityIteration` balances grain and
+  steel and leaves 915.80 hours of labour unused.
+- A number the report cannot form is `None`, with the reason in `why_not_computed`. A mechanism
+  without prices has no budget difference.
+- The budget needs `price=` naming a valuation key, and `income` and `expenditure` filed by the
+  mechanism.
+- The library does not compute expenditure. It reports the consumption row valued at the price
+  separately, as `priced_consumption`.
 
-A [bad](Glossary#bad) is a commodity with negative value, such as smoke. A mechanism may give a
-bad a negative price, and that is not a mistake.
+## Exercises
 
-To see it, add smoke to the example economy as a second output of the steelworks, 0.3 tonnes per
-tonne of steel, and give the plan a set of prices in which smoke costs −0.2. The prices are made
-up for the example.
-
-Save this as `smoky.py`; the next script and the technology section import it:
-
-```python
-import dataclasses
-
-import numpy as np
-from demplan import INDICATIVE_PRICE, Plan, run
-from my_economy import economy
-from quantity_iteration import QuantityIteration
-
-# Commodity 3 is smoke, which the steelworks emits: 0.3 per tonne of steel.
-smoky = dataclasses.replace(
-    economy,
-    commodity_id=np.array([0, 1, 2, 3], dtype=np.int64),
-    endowment=np.array([0.0, 0.0, 1000.0, 0.0]),
-    commodity_extra={"name": ["grain", "steel", "labour", "smoke"]},
-    output_offsets=np.array([0, 1, 3], dtype=np.int64),
-    output_commodity=np.array([0, 1, 3], dtype=np.int64),
-    output_coefficient=np.array([1.0, 1.0, 0.3]),
-)
-
-# The quantities of the smoke-free plan, with the smoke added, and made-up prices.
-clean = run(QuantityIteration(((60.0, 5.0), (40.0, 5.0)), goods=(0, 1)), economy, seed=0).plan
-steel = clean.output[1]
-plan = Plan(
-    output=np.array([clean.output[0], steel, 0.3 * steel]),
-    input_use=clean.input_use,
-    consumption=clean.consumption,
-    consumption_commodity=clean.consumption_commodity,
-    shared_use=np.zeros(4),
-    valuation={INDICATIVE_PRICE: np.array([0.75, 0.89, 1.0, -0.2])},
-)
-```
-
-Then save this as `bads.py`:
-
-```python
-import numpy as np
-from demplan import plan_differences
-from smoky import plan, smoky
-
-without = plan_differences(smoky, plan)
-print("no bads declared:", dict(without.non_negativity.negative_count))
-
-smoke_is_bad = np.array([3], dtype=np.int64)
-declared = plan_differences(smoky, plan, bads=smoke_is_bad)
-print("smoke declared a bad:", dict(declared.non_negativity.negative_count))
-print("smoke left over:", round(declared.material_balance.difference[3], 2))
-```
-
-```sh
-python bads.py
-```
-
-```text
-no bads declared: {'output': 0, 'input_use': 0, 'consumption': 0, 'shared_use': 0, 'valuation.indicative_price': 1}
-smoke declared a bad: {'output': 0, 'input_use': 0, 'consumption': 0, 'shared_use': 0, 'valuation.indicative_price': 0}
-smoke left over: 10.74
-```
-
-With smoke declared a bad, its negative price no longer counts.
-
-The material balance shows 10.74 tonnes of smoke supplied and not used: for a bad, "left over"
-means emitted.
-
-`bads=`, like every [declaration](Glossary#declaration) argument, is a numpy array of commodity
-numbers with `dtype=np.int64`, each number at most once.
-
-The library never works out from the economy which commodities are bads, resources or labour.
-You say it at the call.
-
-## Does the plan depend on where the procedure starts?
-
-An iterative procedure starts from some initial guess: initial prices, initial quantities. Two
-questions about it cannot be answered from one run:
-
-- **[Start-independence](Glossary#start-independence).** Change only where the procedure starts.
-  Does it end at the same plan?
-- **[Homogeneity of degree zero](Glossary#homogeneity-of-degree-zero).** Multiply every nominal
-  quantity by the same factor. Does the physical plan stay the same?
-
-A nominal quantity is one measured in money: a price, a money income. A procedure that passes
-the second test treats money as a unit of account, the standard unit in which values are
-measured, and nothing more: doubling every money amount changes nothing real.
-
-`check_homogeneity(procedure, economy, seed, rescale, factor)` runs your procedure twice with the
-same seed: once as given, once on whatever `rescale(procedure, economy, factor)` returns. It then
-compares the two plans with `compare_plans`.
-
-You write `rescale`, because only you know what the nominal quantities of your model are. The
-Hahnel prefab ships two:
-
-| `rescale` | Multiplies by `factor` | Tests |
-|---|---|---|
-| `scale_starting_price` | The initial price only | Start-independence |
-| `scale_nominal_quantities` | The initial price, every consumer council's entitlement and every worker council's `effort_s` | Homogeneity of degree zero |
+1. In `budget_by_hand.py`, price grain at 3 instead of 2. Work out each consumer unit's consumption
+   at the price by hand, then run the script. Which lines of the output change?
 
 <details>
-<summary>Why <code>effort_s</code> counts as a nominal quantity</summary>
+<summary>Answer</summary>
 
-`effort_s` is the scale of a worker council's disutility of effort: the cost, to the council's
-members, of working harder. The council subtracts it from the value of its output, so it is
-measured in money like a price, and a test of homogeneity scales it too.
+North consumes 60 grain and 5 steel: $`60 \times 3 + 5 \times 10 = 230`$. South consumes 40 grain
+and 5 steel: $`40 \times 3 + 5 \times 10 = 170`$. With `np.array([3.0, 10.0, 1.0])` as the price,
+the script prints:
+
+```text
+income: [180.0, 130.0]
+expenditure: [170.0, 130.0]
+income minus expenditure: [10.0, 0.0]
+consumption at the price: [230.0, 170.0]
+```
+
+Only the last line changes. Income and expenditure are the numbers the mechanism filed, and the
+library takes them as they are, so income minus expenditure stays `[10.0, 0.0]`. The consumption
+rows at the new price no longer match the filed expenditure.
 
 </details>
 
-Save this as `homogeneity.py`:
-
-```python
-from demplan import check_homogeneity, load_dep1ex
-from demplan.prefabs import HahnelBook2021
-from demplan.prefabs.hahnel import scale_nominal_quantities, scale_starting_price
-
-economy = load_dep1ex("dep1ex01.clj.gz")
-procedure = HahnelBook2021()
-
-for rescale in (scale_starting_price, scale_nominal_quantities):
-    report = check_homogeneity(procedure, economy, seed=0, rescale=rescale, factor=2.0)
-    print(report.rescale, "| factor", report.factor)
-    print("  rounds:", report.rounds, "->", report.rounds_rescaled,
-          "| converged:", report.converged, "->", report.converged_rescaled)
-    for field, value in report.comparison.max_relative_difference.items():
-        print("  largest relative difference in", field, f"{value:.1e}")
-```
-
-```sh
-python homogeneity.py
-```
-
-It takes about ten seconds:
-
-```text
-scale_starting_price | factor 2.0
-  rounds: 12 -> 41 | converged: True -> True
-  largest relative difference in output 3.6e-02
-  largest relative difference in input_use 4.7e-02
-  largest relative difference in consumption 6.8e-03
-  largest relative difference in shared_use 6.5e-03
-scale_nominal_quantities | factor 2.0
-  rounds: 12 -> 12 | converged: True -> True
-  largest relative difference in output 2.4e-14
-  largest relative difference in input_use 2.7e-14
-  largest relative difference in consumption 1.1e-15
-  largest relative difference in shared_use 1.5e-15
-```
-
-Each block gives the rounds and convergence of both runs and, per field, the largest relative
-difference between the two plans, $`\lvert a - b\rvert / \max(\lvert a\rvert, \lvert b\rvert)`$
-over the entries.
-
-**Starting price.** Starting at 1,400 instead of 700 costs 41 rounds instead of 12, and the plan
-the procedure stops at differs by up to 4.7% in input use.
-
-**Nominal quantities.** Doubling the three nominal quantities together leaves the plan where it
-was: both runs take 12 rounds, and the largest difference, 2.7e-14, is floating-point rounding.
-At this factor and seed, on dep1ex01, `HahnelBook2021` is homogeneous of degree zero in these
-three quantities.
+2. In `differences_own.py`, let north request 70 tonnes of grain instead of 60. Before you run it:
+   which of the three differences stays at zero, and which one moves?
 
 <details>
-<summary>Reading the first block: the stopping rule and the 4.7%</summary>
+<summary>Answer</summary>
 
-`HahnelBook2021` stops at the first round in which every imbalance is below 5%. Two runs that
-approach the same plan from different starting points can stop at different plans within that
-margin.
+`QuantityIteration` raises output until it covers the requests plus what production uses, so grain
+and steel still balance. Making more grain and steel takes more labour, so the labour left over
+shrinks. With `requests=((70.0, 5.0), (40.0, 5.0))` the script prints:
 
-Whether 4.7% counts as start-independent is your judgement, and the report leaves it to you.
+```text
+supply: [122.22, 38.27, 1000.0]
+use: [122.22, 38.27, 91.73]
+difference: [-0.0, -0.0, 908.27]
+budget: the budget difference needs a price, income per consumer unit and total expenditure per consumer unit, all filed by the mechanism in Plan.valuation; this plan has no declared price (pass price= naming the valuation key the prices are filed under; this plan carries no valuation key); no valuation['income']; no valuation['expenditure']
+smallest value: {'output': 38.271604938237004, 'input_use': 3.8271604938237007, 'consumption': 5.0, 'shared_use': 0.0}
+negative entries: {'output': 0, 'input_use': 0, 'consumption': 0, 'shared_use': 0}
+not checked: {}
+```
+
+Labour use is $`0.5 \times 122.22 + 0.8 \times 38.27 = 91.73`$ hours, so 908.27 of the 1,000 are
+left, 7.53 fewer than before.
 
 </details>
-
-### Writing your own `rescale`
-
-A `rescale` is a function of three arguments that returns a pair: the procedure and the economy
-for the second run.
-
-`factor` must be a finite number above zero other than 1, or `check_homogeneity` raises
-`ValueError` before it runs anything.
-
-This one tests a different kind of start-independence: every labour price starts at `factor`
-times the others. Save it as `own_rescale.py`:
-
-```python
-import dataclasses
-
-import numpy as np
-from demplan import check_homogeneity, load_dep1ex
-from demplan.prefabs import HahnelBook2021, hahnel
-
-
-def raise_labour_start(procedure, economy, factor):
-    """Start every labour price at factor times the others; leave the economy alone."""
-    start = np.full(economy.n_commodities, float(procedure.initial_price))
-    start[hahnel.labor(economy)] *= factor
-    return dataclasses.replace(procedure, initial_price=start), economy
-
-
-economy = load_dep1ex("dep1ex01.clj.gz")
-report = check_homogeneity(HahnelBook2021(), economy, seed=0,
-                           rescale=raise_labour_start, factor=1.5)
-print(report.rescale, "| rounds:", report.rounds, "->", report.rounds_rescaled,
-      "| converged:", report.converged_rescaled)
-for field, value in report.comparison.max_relative_difference.items():
-    print("  largest relative difference in", field, f"{value:.1e}")
-```
-
-```sh
-python own_rescale.py
-```
-
-```text
-raise_labour_start | rounds: 12 -> 20 | converged: True
-  largest relative difference in output 3.3e-02
-  largest relative difference in input_use 5.0e-02
-  largest relative difference in consumption 3.2e-03
-  largest relative difference in shared_use 3.5e-03
-```
-
-`HahnelBook2021` accepts a vector of starting prices as well as a single number, so the second
-run starts from `start`.
-
-`report.rescale` records the name of your function, so a table built from several reports shows
-which test each row is.
-
-For your own procedure, `rescale` changes whatever your procedure's starting point and nominal
-quantities are. If they are dataclass fields, `dataclasses.replace(procedure, field=...)` builds
-the rescaled procedure, as above.
-
-## Checking a plan against a technology
-
-`technology_margins(economy, plan)` computes, per output entry, what the unit's inputs can
-deliver minus what the plan records. A negative [margin](Glossary#technology-margin) means the
-plan asks a unit for more than its inputs can produce.
-
-The data model names each unit's technology with a text label and says nothing more about it. A
-**technology** in demplan is one reading of a label: for each unit, what the unit's planned
-inputs can deliver of each of its outputs.
-
-The library reads two labels by itself, `leontief` and `cobb_douglas`. A unit with any other
-label is left out and counted under `missing`, never read under a guessed technology.
-
-Save this as `margins.py`:
-
-```python
-import dataclasses
-
-from demplan import (
-    LEONTIEF,
-    Leontief,
-    SeparableTechnology,
-    SingleOutput,
-    run,
-    technology_margins,
-)
-from my_economy import economy
-from quantity_iteration import QuantityIteration
-
-plan = run(QuantityIteration(((60.0, 5.0), (40.0, 5.0)), goods=(0, 1)), economy, seed=0).plan
-
-report = technology_margins(economy, plan)
-print("margins:", report.margin.round(6).tolist(), "| computed:", report.computed.tolist(),
-      "| missing:", report.missing)
-
-
-class BadHarvest:
-    """Leontief, but the inputs deliver only 95% of the usual output."""
-
-    def activity(self, economy, plan, unit):
-        return 0.95 * Leontief().activity(economy, plan, unit)
-
-
-drought = dataclasses.replace(economy, technology_kind=["leontief_bad_harvest", LEONTIEF])
-
-unread = technology_margins(drought, plan)
-print("without the new label:", unread.margin.round(2).tolist(),
-      "| computed:", unread.computed.tolist(), "| missing:", unread.missing)
-
-harvest = SeparableTechnology("leontief_bad_harvest", BadHarvest(), SingleOutput())
-read = technology_margins(drought, plan, {"leontief_bad_harvest": harvest})
-print("with it:", read.margin.round(2).tolist(),
-      "| computed:", read.computed.tolist(), "| missing:", read.missing)
-```
-
-```sh
-python margins.py
-```
-
-```text
-margins: [0.0, 0.0] | computed: [True, True] | missing: {}
-without the new label: [0.0, 0.0] | computed: [False, True] | missing: {'leontief_bad_harvest': 1}
-with it: [-5.56, 0.0] | computed: [True, True] | missing: {}
-```
-
-Line by line:
-
-1. Under Leontief both units produce exactly what their inputs allow: margin 0.
-2. The farm now carries a label the library does not know. Its margin is reported as 0.0 but
-   marked `computed: False`, and `missing` counts the label. Always read `computed` next to
-   `margin`.
-3. With the technology passed in, the farm's margin is −5.56: in a bad harvest its inputs deliver
-   5.56 tonnes of grain less than the plan records.
-
-**How the technology is assembled.** Most technologies split into two halves, and
-`SeparableTechnology(label, inputs, outputs)` joins one of each:
-
-| Half | Question it answers | Shipped by the library |
-|---|---|---|
-| Input side, a class with `activity(economy, plan, unit)` | How much can the unit run on its planned inputs? | `Leontief()`: the scarcest input relative to its coefficient; `CobbDouglas()`: scale times the product of inputs raised to their exponents |
-| Output side, a class with `deliverable(economy, unit, activity)` | What does that much running deliver of each output? | `SingleOutput()`: one output, activity times its coefficient; `FixedRatios()`: every output, activity times its coefficient |
-
-`BadHarvest` above is an input side of your own: it calls the library's Leontief reading and
-takes 95% of it. You write the formula for one unit at a time, in plain Python.
-
-<details>
-<summary>The Python in <code>BadHarvest</code>: a class, a method and <code>self</code></summary>
-
-`BadHarvest` is a class without the dataclass line, because it has no settings; `BadHarvest()`
-builds it with empty brackets.
-
-`activity` is its method, and `self` is the `BadHarvest` object, which `activity` does not need
-but has to accept.
-
-[The Python this page uses](Tutorial-Writing-Your-Own-Procedure#the-python-this-page-uses) on
-the previous page explains classes, methods and `self`.
-
-</details>
-
-### Units with two outputs
-
-The library reads `leontief` with `SingleOutput`, which refuses a unit with two outputs: a
-technology read with one output has no reading of a second. The steelworks in `smoky.py` makes
-steel and smoke.
-
-Save this as `smoke_margins.py`:
-
-```python
-from demplan import LEONTIEF, FixedRatios, Leontief, SeparableTechnology, technology_margins
-from smoky import plan, smoky
-
-steel_and_smoke = SeparableTechnology(LEONTIEF, Leontief(), FixedRatios())
-report = technology_margins(smoky, plan, {LEONTIEF: steel_and_smoke})
-print("with FixedRatios:", report.margin.round(6).tolist())
-
-technology_margins(smoky, plan)
-```
-
-```sh
-python smoke_margins.py
-```
-
-```text
-with FixedRatios: [0.0, 0.0, 0.0]
-Traceback (most recent call last):
-...
-ValueError: unit 1 has 2 output entries, and its technology 'leontief' is read with one output. A unit with joint products needs a technology that reads them: build a SeparableTechnology with an output side such as FixedRatios and pass it to technology_margins under the unit's label.
-```
-
-Passing a technology under an existing label replaces the library's reading of that label for
-this call. With `FixedRatios`, the steelworks' steel and smoke are both read as its activity
-times their coefficients, and all three margins are 0.
-
-The last line of the script calls `technology_margins` without that technology, and the error
-says what to do.
-
-Reading several outputs in fixed ratios is a claim about the unit's technology, so the library
-never assumes it.
-
-### dep1ex units
-
-dep1ex units carry the label `hahnel_cobb_douglas_effort`: Cobb-Douglas with an effort factor,
-which plain Cobb-Douglas does not describe. The library does not read that label by itself.
-
-The Hahnel prefab ships the technology:
-
-- `hahnel.TECHNOLOGY` is the label;
-- `hahnel.technology()` builds the technology.
-
-Both come with `from demplan.prefabs import hahnel`. Save this as `hahnel_margins.py`:
-
-```python
-from demplan import load_dep1ex, run, technology_margins
-from demplan.prefabs import HahnelBook2021, hahnel
-
-economy = load_dep1ex("dep1ex01.clj.gz")
-plan = run(HahnelBook2021(), economy, seed=0).plan
-
-report = technology_margins(economy, plan, {hahnel.TECHNOLOGY: hahnel.technology()})
-print("computed:", int(report.computed.sum()), "of", report.computed.size, "| missing:", report.missing)
-print(f"margins from {report.margin.min():.1e} to {report.margin.max():.1e}")
-```
-
-```sh
-python hahnel_margins.py
-```
-
-```text
-computed: 30000 of 30000 | missing: {}
-margins from -5.7e-13 to 4.0e-13
-```
-
-Every worker council produces what its inputs and its chosen effort allow, to within rounding
-error.
-
-## What the checks do not do
-
-- They do not stop a run. `run` computes the reports after `solve` returns and never raises
-  because of a number in them.
-- They do not decide what is small. Report the numbers and your threshold together.
-- `technology_margins` and `check_homogeneity` are separate calls. They are not part of
-  `result.differences`, because each rests on a claim about the model: a technology, or a list
-  of nominal quantities.
 
 ## Next
 
-[Tutorial: Reproducible results](Tutorial-Reproducible-Results).
+[Tutorial: Bads and technology margins](Tutorial-Bads-And-Technology-Margins).

@@ -44,16 +44,18 @@ The library also avoids building an economic theory into its base layer. Prices,
 | Page | What it covers |
 |---|---|
 | [Before you start](Tutorial-Before-You-Start) | What demplan is and is not, and the ten words used throughout |
-| [Installing](Tutorial-Installing) | Python, a virtual environment and demplan, on Windows, macOS and Linux |
-| [First run](Tutorial-First-Run) | Loading dep1ex01, running `HahnelBook2021`, the run summary, seed, threshold, round cap, endowment |
-| [Reading a plan](Tutorial-Reading-A-Plan) | Every field of a plan, the accessors, `valuation` and `extra`, absent fields, the difference report |
-| [Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) | The linear-programming benchmark, `linearize`, declarations, a first labour comparison |
-| [Several periods](Tutorial-Several-Periods) | `run_periods`, evolution rules, warm starts, cross-period differences |
-| [Real input-output data](Tutorial-Real-Input-Output-Data) | Loading WIOD 2016 and choosing a labour measure |
-| [Building your own economy](Tutorial-Building-Your-Own-Economy) | An economy typed by hand or read from a spreadsheet |
-| [Writing your own procedure](Tutorial-Writing-Your-Own-Procedure) | The `solve(economy, seed)` interface, `iterate`, seeds |
-| [Checking your mechanism](Tutorial-Checking-Your-Mechanism) | Differences, homogeneity, technology margins |
-| [Reproducible results](Tutorial-Reproducible-Results) | The run configuration document, and what to publish |
+| [Installing](Tutorial-Installing), [Installing demplan](Tutorial-Installing-Demplan) | Python, a virtual environment and demplan, on Windows, macOS and Linux |
+| [Updating and troubleshooting](Tutorial-Updating-And-Troubleshooting) | Updating demplan, the common installation errors, building from source |
+| [First run](Tutorial-First-Run), [Rounds and settings](Tutorial-Rounds-And-Settings) | Loading dep1ex01, running `HahnelBook2021`, the run summary, seed, threshold, round cap, endowment |
+| [How an economy is stored](Tutorial-How-An-Economy-Is-Stored) | The flat arrays and offsets that hold each unit's inputs and outputs |
+| [Reading a plan](Tutorial-Reading-A-Plan), [Reading the dep1ex01 plan](Tutorial-Reading-The-dep1ex01-Plan), [The difference report](Tutorial-The-Difference-Report) | Every field of a plan, the accessors, `valuation` and `extra`, absent fields, the difference report |
+| [Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution), [Comparing on dep1ex01](Tutorial-Comparing-On-dep1ex01) | The linear-programming benchmark, `linearize`, declarations, a first labour comparison |
+| [Several periods](Tutorial-Several-Periods), [The two-year experiment](Tutorial-The-Two-Year-Experiment), [Your own evolution rule](Tutorial-Your-Own-Evolution-Rule) | `run_periods`, evolution rules, warm starts, cross-period differences |
+| [Real input-output data](Tutorial-Real-Input-Output-Data), [Loading WIOD](Tutorial-Loading-WIOD), [Labour in WIOD](Tutorial-WIOD-Labour), [The observed plan](Tutorial-The-Observed-Plan) | Loading WIOD 2016 and choosing a labour measure |
+| [Building your own economy](Tutorial-Building-Your-Own-Economy), [An economy from a spreadsheet](Tutorial-Economy-From-A-Spreadsheet), [Changing an economy](Tutorial-Changing-An-Economy) | An economy typed by hand or read from a spreadsheet |
+| [Writing your own procedure](Tutorial-Writing-Your-Own-Procedure), [An iterative procedure](Tutorial-An-Iterative-Procedure), [Using the seed](Tutorial-Using-The-Seed) | The `solve(economy, seed)` interface, `iterate`, seeds |
+| [Checking your mechanism](Tutorial-Checking-Your-Mechanism), [Bads and technology margins](Tutorial-Bads-And-Technology-Margins), [Homogeneity and determinism](Tutorial-Homogeneity-And-Determinism) | Differences, homogeneity, technology margins |
+| [Reproducible results](Tutorial-Reproducible-Results), [The run configuration](Tutorial-The-Run-Configuration), [Repeating a run](Tutorial-Repeating-A-Run) | The run configuration document, and what to publish |
 
 The [reference index](Reference-Index) lists every public name with its parameters and errors. The [Glossary](Glossary) defines the terms.
 
@@ -81,7 +83,7 @@ curl -sSL -o dep1ex01.clj.gz https://www.szcz.org/depexperiments/dep1ex01.clj.gz
 
 In PowerShell, type `curl.exe` instead of `curl`.
 
-[Installing](Tutorial-Installing) covers each operating system, the common errors, and building from source on other systems.
+[Installing](Tutorial-Installing) covers each operating system, and [Updating and troubleshooting](Tutorial-Updating-And-Troubleshooting) the common errors and building from source on other systems.
 
 ## Your first run
 
@@ -101,7 +103,7 @@ print(result.summary.rounds, result.summary.converged, result.summary.diverged)
 12 True False
 ```
 
-`result.plan` holds the whole plan, and `result.differences` the report of what it leaves over or short. [First run](Tutorial-First-Run) explains the summary; [Reading a plan](Tutorial-Reading-A-Plan) reads the rest.
+`result.plan` holds the whole plan, and `result.differences` the report of what it leaves over or short. [First run](Tutorial-First-Run) explains the summary; [Reading a plan](Tutorial-Reading-A-Plan) reads the rest, and [The difference report](Tutorial-The-Difference-Report) the report.
 
 `load_dep1ex` sets the endowment of natural resources and labour to 1000, the value the published experiments state. It is a parameter because it matters: at a 3% threshold, dep1ex01 converges in 19 rounds at an endowment of 1000 and in 43 at 500.
 
@@ -141,7 +143,7 @@ A mechanism that has no per-consumer consumption declares that field absent by p
 
 Every number is signed, and nothing in a report says "passed" or "failed". A number the report cannot form is `None` with a sentence saying why, never zero.
 
-Declarations the report needs are arguments you pass, such as which `valuation` key holds the prices (`price=`) and which commodities are bads (`bads=`). `plan_differences(economy, plan)` computes the same report for any plan, from any source. See [Reading a plan](Tutorial-Reading-A-Plan).
+Declarations the report needs are arguments you pass, such as which `valuation` key holds the prices (`price=`) and which commodities are bads (`bads=`). `plan_differences(economy, plan)` computes the same report for any plan, from any source. See [The difference report](Tutorial-The-Difference-Report#step-6-declare-the-price).
 
 ## Writing your own coordination procedure
 
@@ -161,7 +163,7 @@ Three ways in, from least to most work:
 2. **Change the loop but keep the councils.** `CouncilModel` in `demplan.prefabs.hahnel` is the councils' side of the procedure, with `initial_state`, `step`, `converged` and `plan_of` in the shape `iterate` takes. Using it commits you to the theory its docstring states.
 3. **Write `solve` from scratch.** `demplan.tools` has the closed forms of Leontief and Cobb-Douglas technology if they help.
 
-If your procedure iterates to a fixed point, run the loop through `iterate(init, step, converged, max_rounds, plan_of=...)`. The library then counts rounds, applies the cap and stops when a plan goes non-finite, which it cannot do from outside. See [Writing your own procedure](Tutorial-Writing-Your-Own-Procedure).
+If your procedure iterates to a fixed point, run the loop through `iterate(init, step, converged, max_rounds, plan_of=...)`. The library then counts rounds, applies the cap and stops when a plan goes non-finite, which it cannot do from outside. See [An iterative procedure](Tutorial-An-Iterative-Procedure).
 
 > [!NOTE]
 > Rounds are counted as calls to `step`, and convergence is tested after every `step`, never on the starting state. Published round counts depend on this definition, so state it when you report one.
@@ -183,7 +185,7 @@ See [Several periods](Tutorial-Several-Periods).
 
 The world input-output table has no labour data. `labor="compensation"` or `labor="hours"` adds labour from the release's socio-economic accounts, and choosing between them, or neither, is your theoretical decision.
 
-Purchases of a product that no unit produces are not input entries. Each unit's total is in `unit_extra["unproduced_input_use"]`, and the loader warns about them. See [Real input-output data](Tutorial-Real-Input-Output-Data).
+Purchases of a product that no unit produces are not input entries. Each unit's total is in `unit_extra["unproduced_input_use"]`, and the loader warns about them. See [Loading WIOD](Tutorial-Loading-WIOD).
 
 ## Randomness and reproducibility
 
@@ -193,7 +195,7 @@ A run is reproducible from one integer seed.
 - `check_determinism(procedure, economy, seed, n=3)` runs your procedure `n` times with the same seed and compares the plans bit for bit, including the extension layer. It is a tool, not a gate: randomised procedures are legitimate research, and what it checks is that the same seed gives the same plan.
 - `run_configuration(procedure, economy, seed, plan=plan)` returns a settings document you can save with `to_json` and someone else can load with `from_json`. The economy is recorded as a content hash with one digest per column, so `compare_economy_digests(recorded, current)` can tell you which column differs when two runs disagree.
 
-For the library's own procedures, the configuration records a hash of the source file. For yours, it records your parameters but not a hash of your code; use version control for that. See [Reproducible results](Tutorial-Reproducible-Results).
+For the library's own procedures, the configuration records a hash of the source file. For yours, it records your parameters but not a hash of your code; use version control for that. See [The run configuration](Tutorial-The-Run-Configuration#what-is-in-runjson).
 
 ## Comparing with the reference solution
 
@@ -244,7 +246,7 @@ Both carry theoretical commitments, which their docstrings state. You can write 
 > [!NOTE]
 > **Read this before quoting a comparison.** Linearization turns decreasing returns to scale into constant returns and anchors the benchmark on the plan being compared, so the resulting gap is an upper bound, not an estimate. The reference solution also assumes a closed economy, non-negativity and free disposal, and its result does not yet report any of these assumptions.
 
-[Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) works through the case above, including how much a different floor moves the number.
+[Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) explains the benchmark on a small economy, and [Comparing on dep1ex01](Tutorial-Comparing-On-dep1ex01) works through the case above, including how much a different floor moves the number.
 
 ## Checking a mechanism
 
@@ -254,7 +256,7 @@ None of these reports carries a tolerance or a pass/fail field.
 - `check_homogeneity(procedure, economy, seed, rescale, factor)` reruns a procedure on rescaled inputs and reports how far the plan moved. With only the starting prices rescaled, it is a test of start-independence; with every nominal quantity rescaled, a test of homogeneity of degree zero.
 - `compare_plans(a, b)` gives the largest relative difference per physical field, and `input_use_on(economy, plan, commodities)` totals input use over the commodities you name.
 
-See [Checking your mechanism](Tutorial-Checking-Your-Mechanism).
+See [Checking your mechanism](Tutorial-Checking-Your-Mechanism) and the two pages after it, [Bads and technology margins](Tutorial-Bads-And-Technology-Margins) and [Homogeneity and determinism](Tutorial-Homogeneity-And-Determinism).
 
 ## What the library does not promise
 

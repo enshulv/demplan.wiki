@@ -249,7 +249,7 @@ plan does not fit its economy.
 | `labor='hours' needs sea, the path of Socio_Economic_Accounts.xlsx, which holds the hours worked by employees per economy and industry` | `ValueError` | Pass `sea=`. |
 | `labor='compensation' needs sea, the path of Socio_Economic_Accounts.xlsx, which holds the compensation of employees per economy and industry` | `ValueError` | Pass `sea=`. |
 | `labor='compensation' needs exchange_rates, the path of Exchange_Rates.xlsx, which holds the rate that converts compensation from national currency to US$` | `ValueError` | Pass `exchange_rates=`. |
-| `the demplan core does not provide <loader> yet; rebuild the extension module with a core that exports it` | `NotImplementedError` | The compiled part of demplan is older than its Python part. Build the library again ([Tutorial: Installing](Tutorial-Installing)). |
+| `the demplan core does not provide <loader> yet; rebuild the extension module with a core that exports it` | `NotImplementedError` | The compiled part of demplan is older than its Python part. Build the library again ([Tutorial: Updating and troubleshooting](Tutorial-Updating-And-Troubleshooting#building-from-source)). |
 
 ### dep1ex files
 

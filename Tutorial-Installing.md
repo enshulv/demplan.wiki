@@ -1,23 +1,35 @@
 # Tutorial: Installing
 
-This page installs demplan on your computer, step by step, on Windows, macOS or Linux. At the end
-you run a two-line script that prints `demplan 0.1.1`, which proves the installation works.
+This page and the next install demplan on your computer, step by step, on Windows, macOS or Linux.
+This page installs Python and prepares a work folder with a virtual environment. The next page,
+[Installing demplan](Tutorial-Installing-Demplan), installs the library itself and ends with a
+two-line script that prints `demplan 0.1.1`, which proves the installation works.
 
 Plan for 15 to 30 minutes; most of it is installing Python.
 
 **Before this page:** [Tutorial: Before you start](Tutorial-Before-You-Start).
 
-| Step | What you do |
-|---|---|
-| [1](#step-1-open-a-terminal) | Open a terminal |
-| [2](#step-2-install-python) | Install Python |
-| [3](#step-3-make-your-work-folder-and-a-virtual-environment) | Make your work folder and a virtual environment |
-| [4](#step-4-install-demplan) | Install demplan |
-| [5](#step-5-check-the-installation) | Check the installation |
+## What you will learn
 
-After the steps: what to do [each time you come back](#each-time-you-come-back), how to
-[update](#updating-demplan), [the four most likely errors](#the-four-most-likely-errors), and
-[building from source](#building-from-source), which you need only to change demplan's own code.
+- Open a terminal and run a command in it.
+- Install Python 3.10 or newer and check its version number.
+- Read a path and a prompt, and move the terminal into a folder.
+- Make a work folder with a virtual environment, and activate it.
+
+The steps of this page and the next:
+
+| Step | What you do | What you see when it worked |
+|---|---|---|
+| [1](#step-1-open-a-terminal) | Open a terminal | A window with a prompt such as `PS C:\Users\yourname>` |
+| [2](#step-2-install-python) | Install Python | `python --version` prints `Python 3.` and a number of 10 or more |
+| [3](#step-3-make-your-work-folder-and-a-virtual-environment) | Make your work folder and a virtual environment | The prompt starts with `(.venv)` and ends in `my-research` |
+| [4](Tutorial-Installing-Demplan#step-4-install-demplan) | Install demplan | The last line starts `Successfully installed` and names `demplan-0.1.1` |
+| [5](Tutorial-Installing-Demplan#step-5-check-the-installation) | Check the installation with `check_install.py`, and read it line by line; optionally, `look_inside.py` prints each piece | `python check_install.py` prints `demplan 0.1.1` |
+
+After the steps: what to do [each time you come back](Tutorial-Installing-Demplan#each-time-you-come-back). A separate page,
+[Updating and troubleshooting](Tutorial-Updating-And-Troubleshooting), covers how to [update](Tutorial-Updating-And-Troubleshooting#updating-demplan),
+[the four most likely errors](Tutorial-Updating-And-Troubleshooting#the-four-most-likely-errors), and
+[building from source](Tutorial-Updating-And-Troubleshooting#building-from-source), which you need only to change demplan's own code.
 
 ## What you will install
 
@@ -27,6 +39,11 @@ After the steps: what to do [each time you come back](#each-time-you-come-back),
 | A virtual environment | A private folder of Python [packages](Glossary#package) (installable libraries) for demplan, kept apart from anything else on your computer |
 | demplan | The library. pip, Python's installer, fetches it together with numpy and SciPy, the two numerical libraries it uses |
 
+Each of these words is explained again where the step that needs it begins: Python in
+[step 2](#step-2-install-python), the virtual environment in
+[step 3](#step-3-make-your-work-folder-and-a-virtual-environment), packages and pip in
+[step 4](Tutorial-Installing-Demplan#step-4-install-demplan).
+
 demplan is published on PyPI, the public index of Python packages, as ready-built packages for:
 
 - Windows (64-bit);
@@ -34,7 +51,11 @@ demplan is published on PyPI, the public index of Python packages, as ready-buil
 - Linux (x86-64 and ARM64).
 
 On these systems nothing is compiled. On any other system, pip compiles demplan from its source
-code by itself; see error 3 at the end of this page for what that needs.
+code by itself; see [error 3](Tutorial-Updating-And-Troubleshooting#3-pip-compiles-demplan-slowly-or-with-a-linker-error) for what that
+needs.
+
+"Compiled" means turned from source code, the text a programmer writes, into a program the computer
+can run. A ready-built package has been compiled already, so installing it is only a download.
 
 Where a step differs by operating system, the page has one section for each. Follow only the
 section for your system.
@@ -45,6 +66,10 @@ A [terminal](Glossary#terminal) is a window where you type commands instead of c
 command, press Enter, and the computer prints its answer below it. Every command on these pages
 goes into a terminal.
 
+A command is one line of text: first the name of a program, then what the program should do. In
+`mkdir my-research`, which you type in step 3, `mkdir` is the program and `my-research` is what it
+works on. Where a command first appears, the page explains each of its parts.
+
 - **Windows.** Open the Start menu, type `PowerShell`, and click **Windows PowerShell** (or
   **PowerShell**, if you have the newer version). A blue or black window opens with a line such as
   `PS C:\Users\yourname>`. That line is the prompt. It shows the folder you are in.
@@ -52,6 +77,20 @@ goes into a terminal.
   prompt ends with `%` or `$`.
 - **Linux.** Open the application menu and start **Terminal**. On Ubuntu, Ctrl+Alt+T also opens it.
   The prompt ends with `$`.
+
+The [prompt](Glossary#prompt) is the text at the start of the line where you type. On Windows it
+reads like this:
+
+```text
+PS C:\Users\yourname>
+│  └───────┬───────┘│
+│          │        └─ the end of the prompt: what you type goes after it
+│          └─ the folder the terminal is in (step 3 explains how to read it)
+└─ "PowerShell"
+```
+
+`yourname` stands for the name of your user account on the computer. On your screen it is your own
+name.
 
 To run a command from these pages:
 
@@ -64,7 +103,30 @@ To run a command from these pages:
 Where a command differs between systems, the text directly above it says which system it is for.
 A command without such a note works on every system.
 
+**When this step worked:** a window is open and its last line is a prompt with a blinking cursor
+after it. If the window shows no prompt yet, wait a few seconds: the terminal is still starting.
+
 ## Step 2: Install Python
+
+[Python](Glossary#python) is the programming language your scripts are written in. Installing it
+puts a program called `python` (on macOS and Linux, `python3`) on your computer; that program reads
+a script and carries out its lines.
+
+### Which version you need
+
+A Python version number has three parts separated by dots. `3.13.9` means major version 3, minor
+version 13 and patch 9. demplan needs 3.10 or newer, which means: major version 3 and a minor
+version of 10 or more.
+
+Compare the minor versions as whole numbers, not digit by digit:
+
+| Version | Minor version | Works with demplan? |
+|---|---|---|
+| `3.13.9` | 13 | Yes: 13 is 10 or more |
+| `3.10.0` | 10 | Yes |
+| `3.9.18` | 9 | No: 9 is less than 10, although "3.9" looks larger than "3.10" |
+
+The patch number, the last part, does not matter.
 
 ### Windows
 
@@ -79,13 +141,27 @@ A command without such a note works on every system.
 python --version
 ```
 
+| Part | Meaning |
+|---|---|
+| `python` | The program to start: Python |
+| `--version` | An option: an instruction to the program, written with two dashes. This one asks Python to print its version number and stop |
+
 ```text
 Python 3.13.9
 ```
 
+This one line is the whole answer: the word `Python` and the version number. `3.13.9` is 3.10 or
+newer, as the table in [Which version you need](#which-version-you-need) shows.
+
 Your version number may differ. Any version from 3.10 up works.
 
-If you see a message about the Microsoft Store instead, read error 1 at the end of this page.
+If you see a message about the Microsoft Store instead, read
+[error 1](Tutorial-Updating-And-Troubleshooting#1-python-is-not-found-or-the-microsoft-store-opens).
+
+| If instead you see | It means |
+|---|---|
+| A message about the Microsoft Store, or that `python` was not found | Python is not installed, or the PATH box was not ticked: [error 1](Tutorial-Updating-And-Troubleshooting#1-python-is-not-found-or-the-microsoft-store-opens) |
+| `Python 3.9.` or lower | An older Python is installed. Install the newest one as in point 1, then close and reopen PowerShell |
 
 <details>
 <summary>Why the PATH box matters</summary>
@@ -109,6 +185,10 @@ python3 --version
 
 The answer is one line that starts with `Python 3.`, followed by the version number.
 
+`--version` asks Python to print its version number and stop. Check the number against the table in
+[Which version you need](#which-version-you-need). If you see `command not found: python3`, the
+installation did not finish, or Terminal was not reopened.
+
 ### Linux
 
 Most Linux systems include Python 3. On Debian and Ubuntu, install it together with the pieces the
@@ -121,6 +201,18 @@ sudo apt install python3 python3-venv python3-pip curl
 
 `sudo` asks for your password. The screen shows nothing while you type it; that is normal.
 
+| Part | Meaning |
+|---|---|
+| `sudo` | Run the rest of the line with administrator rights |
+| `apt update` | apt, the installer of Debian and Ubuntu, fetches the current list of available software |
+| `apt install ...` | apt installs the programs named after it |
+| `python3` | Python itself |
+| `python3-venv` | The part of Python that makes virtual environments, needed in step 3 |
+| `python3-pip` | pip, Python's installer, needed in step 4 |
+| `curl` | A program that downloads files, used on the first-run page |
+
+apt may ask `Do you want to continue? [Y/n]`; type `y` and press Enter.
+
 Then check:
 
 ```sh
@@ -129,12 +221,42 @@ python3 --version
 
 The answer is one line that starts with `Python 3.`. The version must be 3.10 or newer.
 
+Check the number against the table in [Which version you need](#which-version-you-need).
+
 On other distributions, install the same packages with your distribution's package manager.
 
 ## Step 3: Make your work folder and a virtual environment
 
 Your terminal starts in your home [folder](Glossary#folder): `C:\Users\yourname` on Windows,
 `/Users/yourname` on macOS, `/home/yourname` on Linux.
+
+### Folders and paths
+
+A folder (also called a directory) is a place on your disk that holds files and other folders.
+Your home folder is the folder that belongs to your user account; your documents and downloads are
+inside it.
+
+A path is the address of a folder or file: the names of the folders you pass through to reach it,
+from the top of the disk down. Windows separates the names with `\`, macOS and Linux with `/`.
+For example, after [step 5](Tutorial-Installing-Demplan#step-5-check-the-installation) your first script has this path on
+Windows:
+
+```text
+C:\Users\yourname\my-research\check_install.py
+│  │     │        │           └─ the file
+│  │     │        └─ your work folder, made in this step
+│  │     └─ your home folder
+│  └─ the folder that holds every user's home folder
+└─ the disk
+```
+
+On macOS the same file is `/Users/yourname/my-research/check_install.py`, and on Linux
+`/home/yourname/my-research/check_install.py`. The first `/` is the top of the disk.
+
+The terminal is always in one folder, the one its prompt shows. A command that names a file without
+a path, such as `python check_install.py`, looks for the file in that folder.
+
+### Make the work folder
 
 1. Make a folder called `my-research` there and move into it. On every system:
 
@@ -147,14 +269,37 @@ cd my-research
 it. On Windows, `mkdir` prints a short table that describes the new folder; on macOS and Linux it
 prints nothing. The prompt now ends in `my-research`.
 
+The table Windows prints starts with a line `Directory: C:\Users\yourname`, the folder the new
+folder was made in. Below it are four columns, `Mode`, `LastWriteTime`, `Length` and `Name`; the
+`Name` column shows `my-research`, and the `d` under `Mode` marks it as a directory.
+
+The prompt before and after `cd my-research`:
+
+| System | Before | After |
+|---|---|---|
+| Windows | `PS C:\Users\yourname>` | `PS C:\Users\yourname\my-research>` |
+| macOS | `yourname@computer ~ %` | `yourname@computer my-research %` |
+| Linux | `yourname@computer:~$` | `yourname@computer:~/my-research$` |
+
+On macOS and Linux, `~` is short for your home folder. Your prompt may be worded a little
+differently; what matters is that `my-research` now appears in it.
+
 Every later page of the tutorial works in this folder: your scripts, your data and the virtual
 environment all live here.
+
+If `mkdir` says the folder already exists, you made it earlier; run `cd my-research` and go on.
+
+### Make and activate the virtual environment
 
 2. Create and activate a virtual environment.
 
 A [virtual environment](Glossary#virtual-environment) is a folder, here called `.venv`, that holds
 its own copy of Python and its own packages. Installing demplan into it keeps it apart from other
 Python software on your computer.
+
+An example of why this matters: you may later start a second study that needs a different version
+of numpy. With one virtual environment per work folder, each study keeps the versions it was run
+with, and installing something for one cannot change the other.
 
 Windows (PowerShell, inside the `my-research` folder):
 
@@ -166,8 +311,8 @@ python -m venv .venv
 > [!NOTE]
 > On most Windows computers, the second command fails the first time you run it, with a red
 > message that says running scripts is disabled on this system. Windows blocks script files such
-> as `Activate.ps1` until you allow them for your user account. Error 2 at the end of this page
-> has the one command that allows them. Run it, then run `.venv\Scripts\Activate.ps1` again. You
+> as `Activate.ps1` until you allow them for your user account.
+> [Error 2](Tutorial-Updating-And-Troubleshooting#2-windows-refuses-to-activate-the-environment) has the one command that allows them. Run it, then run `.venv\Scripts\Activate.ps1` again. You
 > do this once per computer.
 
 macOS and Linux (inside the `my-research` folder):
@@ -180,387 +325,115 @@ source .venv/bin/activate
 The first command creates the environment and prints nothing. The second command activates it:
 from now on, `python` in this terminal means the Python inside `.venv`.
 
+The first command, part by part:
+
+| Part | Meaning |
+|---|---|
+| `python` (or `python3`) | Start Python |
+| `-m venv` | Run the tool called `venv`, which comes with Python. `-m` means "run the module named next", a module being one part of Python |
+| `.venv` | The name of the folder to create. The leading dot is part of the name; on macOS and Linux it also hides the folder from a plain file listing |
+
+After it, `my-research` holds a new folder. The parts of it that the rest of this page uses:
+
+On Windows:
+
+```text
+my-research\
+└── .venv\
+    ├── Scripts\
+    │   ├── python.exe          ← the environment's own Python
+    │   └── Activate.ps1        ← the file the second command runs
+    └── Lib\
+        └── site-packages\      ← where step 4 puts demplan, numpy and SciPy
+```
+
+On macOS and Linux, where `3.X` is your Python version:
+
+```text
+my-research/
+└── .venv/
+    ├── bin/
+    │   ├── python              ← the environment's own Python
+    │   └── activate            ← the file the second command runs
+    └── lib/
+        └── python3.X/
+            └── site-packages/  ← where step 4 puts demplan, numpy and SciPy
+```
+
+The second command runs the file `Activate.ps1` (Windows) or `activate` (macOS and Linux) from that
+folder. `source` on macOS and Linux means "run this file in the current terminal", so that the
+change stays in the terminal. To [activate](Glossary#activate) means to switch the terminal so that
+`python` and `pip` mean the ones inside `.venv`.
+
 The prompt now starts with `(.venv)`.
+
+| System | Prompt after activating |
+|---|---|
+| Windows | `(.venv) PS C:\Users\yourname\my-research>` |
+| macOS | `(.venv) yourname@computer my-research %` |
+| Linux | `(.venv) yourname@computer:~/my-research$` |
 
 On macOS and Linux, `python` also works from now on, so the rest of the tutorial uses `python` on
 every system.
 
-## Step 4: Install demplan
+**When this step worked:** the prompt starts with `(.venv)` and ends in `my-research`.
 
-With the prompt starting `(.venv)`, run on any system:
+| If instead you see | It means |
+|---|---|
+| A red message with `running scripts is disabled on this system` (Windows) | Windows blocks the activation script: [error 2](Tutorial-Updating-And-Troubleshooting#2-windows-refuses-to-activate-the-environment) |
+| The prompt does not start with `(.venv)`, and no message | The second command was not run, or was run in another terminal. Run it again in this one |
+| A message that `ensurepip is not available` and names `python3-venv` (Debian, Ubuntu) | `python3-venv` is not installed. Run the `sudo apt install` line of step 2, then the first command again |
 
-```sh
-python -m pip install demplan
-```
+## Key points
 
-pip downloads demplan, numpy and SciPy. The output looks like this (a Windows run with Python
-3.13; the version numbers and speeds may differ):
+- Every command on these pages goes into a terminal. The prompt shows the folder the terminal is
+  in.
+- demplan needs Python 3.10 or newer. Compare the minor version as a whole number: 3.9 is older
+  than 3.10.
+- Your scripts, your data and the virtual environment all live in the work folder `my-research`.
+- `python -m venv .venv` creates the virtual environment; activating it makes the prompt start with
+  `(.venv)`.
 
-```text
-Collecting demplan
-  Downloading demplan-0.1.1-cp310-abi3-win_amd64.whl.metadata (47 kB)
-Collecting numpy>=1.26 (from demplan)
-  Downloading numpy-2.5.3-cp313-cp313-win_amd64.whl.metadata (6.6 kB)
-Collecting scipy>=1.11 (from demplan)
-  Downloading scipy-1.18.1-cp313-cp313-win_amd64.whl.metadata (61 kB)
-Downloading demplan-0.1.1-cp310-abi3-win_amd64.whl (735 kB)
-   ---------------------------------------- 735.1/735.1 kB 1.8 MB/s  0:00:00
-Downloading numpy-2.5.3-cp313-cp313-win_amd64.whl (12.6 MB)
-   ---------------------------------------- 12.6/12.6 MB 1.7 MB/s  0:00:07
-Downloading scipy-1.18.1-cp313-cp313-win_amd64.whl (36.6 MB)
-   ---------------------------------------- 36.6/36.6 MB 1.9 MB/s  0:00:19
-Installing collected packages: numpy, scipy, demplan
+## Exercises
 
-Successfully installed demplan-0.1.1 numpy-2.5.3 scipy-1.18.1
-```
-
-The last line, `Successfully installed ... demplan-0.1.1 ...`, is the one that matters.
+1. Which of these Python versions can run demplan: `3.12.1`, `3.9.20`, `3.10.14`?
 
 <details>
-<summary>Other lines you may see</summary>
+<summary>Answer</summary>
 
-A notice that "a new release of pip is available" may follow; it is harmless.
-
-If the output says `Building wheel for demplan` instead of downloading a file that ends in `.whl`,
-pip is compiling demplan; read error 3 at the end of this page.
+`3.12.1` and `3.10.14`. Their minor versions, 12 and 10, are 10 or more. `3.9.20` has minor
+version 9, which is less than 10, as in the table in [Which version you need](#which-version-you-need).
 
 </details>
 
-## Step 5: Check the installation
+2. On Windows the prompt reads `PS C:\Users\ana>`. Which command moves the terminal into the work
+   folder, and how does the prompt read afterwards?
 
-You now write your first [script](Glossary#script): a text file whose name ends in `.py`, holding
-Python commands.
+<details>
+<summary>Answer</summary>
 
-1. Check that the prompt ends in `my-research`. The script goes in the `my-research` folder, the
-   folder your terminal is in.
-2. Open a new file from the terminal:
-   - **Windows:** type `notepad check_install.py` and press Enter. Notepad asks whether to create a
-     new file; click **Yes**.
-   - **macOS:** type `touch check_install.py` and press Enter, then `open -e check_install.py`.
-     TextEdit opens the empty file.
-   - **Linux:** type `nano check_install.py` and press Enter. The editor opens inside the terminal.
-3. Type or paste these two lines:
+`cd my-research`. The prompt then reads `PS C:\Users\ana\my-research>`, as in the table in
+[Make the work folder](#make-the-work-folder), with `ana` in place of `yourname`.
 
-```python
-import demplan
-print("demplan", demplan.core_version())
-```
+</details>
 
-The first line loads the library. The second prints its name and version.
+3. On macOS you ran `python3 -m venv .venv`, and the prompt does not start with `(.venv)`. What is
+   missing?
 
-4. Save the file (Ctrl+S on Windows, Cmd+S on macOS; in nano, Ctrl+O, Enter, then Ctrl+X to
-   leave), and close the editor.
-5. Run it:
+<details>
+<summary>Answer</summary>
+
+The first command only creates the environment. The second activates it:
 
 ```sh
-python check_install.py
-```
-
-```text
-demplan 0.1.1
-```
-
-demplan is installed. If you see `ModuleNotFoundError: No module named 'demplan'`, read the next
-section.
-
-## Each time you come back
-
-A virtual environment is active only in the terminal where you activated it. When you open a new
-terminal (tomorrow, or after a restart), move into `my-research` and activate the environment again
-before running any script.
-
-Windows:
-
-```powershell
-cd my-research
-.venv\Scripts\Activate.ps1
-```
-
-macOS and Linux:
-
-```sh
-cd my-research
 source .venv/bin/activate
 ```
 
-If you forget, Python cannot find demplan and every script stops at its first line (folder name
-shortened as above):
-
-```text
-Traceback (most recent call last):
-  File "C:\Users\yourname\my-research\check_install.py", line 1, in <module>
-    import demplan
-ModuleNotFoundError: No module named 'demplan'
-```
-
-A message that starts with `Traceback` is Python's way of reporting an error. Read its last line
-first: it names the error and gives the reason. Here the fix is to activate the environment.
-
-## Updating demplan
-
-Start in `my-research` with the environment active, and run:
-
-```sh
-python -m pip install --upgrade demplan
-```
-
-Your scripts and your data are not touched.
-
-A new version can change results, so note which version produced the numbers you report.
-`demplan.core_version()` prints it, and the run configuration document of
-[Reproducible results](Tutorial-Reproducible-Results) records it.
-
-To install one exact version, for example to rerun an old study, name it:
-
-```sh
-python -m pip install demplan==0.1.1
-```
-
-## The four most likely errors
-
-### 1. `python` is not found, or the Microsoft Store opens
-
-On Windows, typing `python` before Python is installed, or when the installer did not add it to
-PATH, prints:
-
-```text
-Python was not found; run without arguments to install from the Microsoft Store, or disable this shortcut from Settings > Apps > Advanced app settings > App execution aliases.
-```
-
-Windows has a shortcut named `python` that points to the Microsoft Store until a real Python is
-installed. To fix it:
-
-1. Run the python.org installer again and make sure **Add python.exe to PATH** is ticked.
-2. Close and reopen PowerShell.
-
-On macOS and Linux, a message such as `command not found: python` before step 3 means you should
-type `python3`. After you activate the environment in step 3, `python` works.
-
-### 2. Windows refuses to activate the environment
-
-Activating prints a red message that contains
-`Activate.ps1 cannot be loaded because running scripts is disabled on this system`. This is the
-normal first answer on a Windows computer where nobody has changed the setting.
-
-PowerShell blocks script files until you allow them for your user account. To allow them:
-
-1. Run this once, and answer `Y` if it asks for confirmation:
-
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-2. Run `.venv\Scripts\Activate.ps1` again.
-
-This setting allows scripts you created on your own computer, such as the activation script, and
-keeps blocking unsigned scripts downloaded from the internet.
-
-### 3. pip compiles demplan, slowly or with a linker error
-
-On a system outside the list at the top of this page, there is no ready-built package, so pip
-downloads demplan's source code and compiles it. Examples are Windows on ARM and a Linux
-distribution built on musl (Alpine).
-
-The whole build takes several minutes, and `still running...` is normal. If the Rust compiler is
-not installed, maturin, the build tool, first downloads a temporary copy of it by itself.
-
-The build needs one thing pip cannot fetch: the system linker. If it is missing, the output ends
-with an error that mentions ``linker `link.exe` not found`` on Windows or ``linker `cc` not found``
-elsewhere. Then:
-
-1. Install the linker as described in [The linker is missing](#the-linker-is-missing).
-2. Run `python -m pip install demplan` again.
-
-Either way, you may open an [issue](https://github.com/enshulv/demplan/issues) naming your system,
-so that a ready-built package for it can be added.
-
-<details>
-<summary>What a successful build prints, and the cache it leaves</summary>
-
-A successful build looks like this (lines left out are marked `...`):
-
-```text
-Collecting demplan
-  Downloading demplan-0.1.1.tar.gz (169 kB)
-  Installing build dependencies: started
-  Installing build dependencies: finished with status 'done'
-  Getting requirements to build wheel: started
-  Getting requirements to build wheel: finished with status 'done'
-  Installing backend dependencies: started
-  Installing backend dependencies: finished with status 'done'
-  Preparing metadata (pyproject.toml): started
-  Preparing metadata (pyproject.toml): still running...
-  Preparing metadata (pyproject.toml): finished with status 'done'
-...
-Building wheels for collected packages: demplan
-  Building wheel for demplan (pyproject.toml): started
-  Building wheel for demplan (pyproject.toml): finished with status 'done'
-...
-Successfully built demplan
-Installing collected packages: numpy, scipy, demplan
-
-Successfully installed demplan-0.1.1 numpy-2.5.3 scipy-1.18.1
-```
-
-The downloaded compiler stays in a cache folder of several hundred megabytes (`puccinialin` in
-your user's application-data folder); you may delete it after the installation.
-
 </details>
-
-### 4. No version of demplan is found
-
-```text
-ERROR: Ignored the following versions that require a different python version: 0.1.1 Requires-Python >=3.10
-ERROR: Could not find a version that satisfies the requirement demplan (from versions: none)
-ERROR: No matching distribution found for demplan
-```
-
-Your Python is older than 3.10. Check with `python --version` inside the environment. To fix it:
-
-1. Install a newer Python as in step 2.
-2. Delete the `.venv` folder in `my-research`.
-3. Repeat steps 3 and 4.
-
-If you meet an error that is not on this list, open an
-[issue](https://github.com/enshulv/demplan/issues) and paste the whole output of the command that
-failed, together with your operating system and the output of `python --version`.
-
-## Building from source
-
-You need this only if you want to change demplan's own code. On a system with no ready-built
-package, `pip install demplan` compiles it for you (error 3).
-
-Building from source compiles the library's core, which is written in Rust, so you first install
-the Rust compiler.
-
-<details>
-<summary>What the Rust installer puts on your computer</summary>
-
-Rust comes with an installer called rustup. It installs `rustc`, the compiler, which turns Rust
-source code into a program, and `cargo`, its build tool. At the end of a build, a system program
-called the linker joins the compiled pieces into one file; Windows and macOS need an extra download
-for it.
-
-</details>
-
-### Install Rust
-
-#### Windows
-
-Rust on Windows needs Microsoft's C++ build tools, which contain the linker the compiler uses.
-
-1. Go to <https://rustup.rs> and download `rustup-init.exe` (the 64-bit version).
-2. Run it. A console window opens. If the C++ build tools are missing, the installer says so and
-   offers to install them through the Visual Studio installer. Accept, and in the Visual Studio
-   installer keep the preselected **Desktop development with C++** workload (the installer's name
-   for a bundle of components). This download is several gigabytes.
-3. Back in the rustup window, choose the default installation (type `1` and press Enter).
-4. When it says Rust is installed, close PowerShell and open it again.
-
-#### macOS
-
-Rust on macOS needs Apple's command-line developer tools, which contain the linker.
-
-1. Install the developer tools:
-
-```sh
-xcode-select --install
-```
-
-A dialog opens; click **Install** and wait for it to finish. If it says the tools are already
-installed, go on.
-
-2. Install Rust:
-
-```sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
-3. When the installer asks how to proceed, choose the default (press Enter).
-4. When it finishes, close Terminal and open it again.
-
-#### Linux
-
-1. Install the C compiler and git first (`sudo apt install build-essential git` on Debian and
-   Ubuntu).
-2. Install Rust:
-
-```sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
-3. When the installer asks how to proceed, choose the default (press Enter).
-4. When it finishes, close the terminal and open it again.
-
-#### Check Rust
-
-```sh
-rustc --version
-cargo --version
-```
-
-```text
-rustc 1.96.0 (ac68faa20 2026-05-25)
-cargo 1.96.0 (30a34c682 2026-05-25)
-```
-
-Your version numbers may differ.
-
-If the terminal says it does not know `rustc`, you did not reopen the terminal after installing, or
-the installation did not finish.
-
-### Build demplan
-
-These commands download the source code next to `my-research` and build it into the environment of
-`my-research`.
-
-git is the tool that downloads the source code; on Windows, install it first from
-<https://git-scm.com/download/win>.
-
-With the environment active and the prompt in `my-research`:
-
-```sh
-cd ..
-git clone https://github.com/enshulv/demplan
-cd demplan
-python -m pip install maturin numpy scipy
-maturin develop --release
-cd ../my-research
-```
-
-The first build downloads and compiles about sixty Rust packages and takes from under a minute to
-several minutes. It ends with `Installed demplan-0.1.1`.
-
-The environment now uses the files in the `demplan` folder, so keep that folder where it is. To
-update, run `git pull` and `maturin develop --release` inside it.
-
-If you change the library itself,
-[CONTRIBUTING.md](https://github.com/enshulv/demplan/blob/master/CONTRIBUTING.md) describes the
-rest of the setup.
-
-<details>
-<summary>What these commands do</summary>
-
-`cd ..` moves one folder up. maturin, the build tool, calls the Rust compiler and installs the
-result into the active environment. `--release` asks for an optimised build; without it the build
-is faster and the library runs several times slower.
-
-</details>
-
-### The linker is missing
-
-The build stops after compiling for a while, with an error that says the linker was not found:
-``linker `link.exe` not found`` on Windows, or ``linker `cc` not found`` on macOS and Linux.
-
-Rust needs a system linker to finish the build. Install it, then run `maturin develop --release`
-again:
-
-- **Windows:** install the Build Tools for Visual Studio from
-  <https://visualstudio.microsoft.com/visual-cpp-build-tools/> with the workload **Desktop
-  development with C++**, then open a new terminal.
-- **macOS:** run `xcode-select --install`.
-- **Debian or Ubuntu:** run `sudo apt install build-essential`.
 
 ## Next
 
-[Tutorial: First run](Tutorial-First-Run).
+[Tutorial: Installing demplan](Tutorial-Installing-Demplan).
+
+If a step on this page failed, see
+[Updating and troubleshooting](Tutorial-Updating-And-Troubleshooting).

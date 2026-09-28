@@ -1,25 +1,409 @@
 # Tutorial: Real input-output data
 
-This page loads a published world input-output table into demplan: the 2016 release of the World Input-Output Database ([WIOD](Glossary#wiod)).
+This page explains what an input-output table is, on a table with three industries that you work through by hand, and how demplan turns such a table into an economy. It then introduces the 2016 release of the World Input-Output Database ([WIOD](Glossary#wiod)) and downloads it. The next two pages load it: [Loading WIOD](Tutorial-Loading-WIOD) reads one year into an economy, and [The observed plan](Tutorial-The-Observed-Plan) reads the table's flows as a plan.
 
-| Section | What you do |
-|---|---|
-| [Downloading the release](#downloading-the-release) | Download three files with your web browser |
-| [Loading one year](#loading-one-year) | Load 2014 and see how the table becomes an economy |
-| [Choosing how labour enters](#choosing-how-labour-enters) | Add labour as hours worked or as compensation of employees |
-| [The observed plan](#the-observed-plan) | Read the economy's recorded flows as a plan |
-| [A first comparison](#a-first-comparison-with-the-observed-plan) | Compare a procedure's plan with that recorded plan |
-| [Limits of this data](#limits-of-this-data) | What the data cannot tell you |
+**Before this page:** [Tutorial: Your own evolution rule](Tutorial-Your-Own-Evolution-Rule).
 
-**Before this page:** [Tutorial: Several periods](Tutorial-Several-Periods).
+## What you will learn
+
+- Read an input-output table: rows as sellers, columns as buyers, final demand and gross output.
+- Compute input coefficients by hand: each purchase divided by the buyer's gross output.
+- Lay the coefficients out as the input entries of an `Economy`, and build it in a script.
+- Download the WIOD 2016 release, and say what it covers and how to cite it.
+
+| Section | What you do | You save |
+|---|---|---|
+| [Input-output tables, starting small](#input-output-tables-starting-small) | Read a three-industry table, compute its input coefficients by hand, and turn them into an economy | `io_table_by_hand.py` |
+| [What the WIOD 2016 release is](#what-the-wiod-2016-release-is) | What the release covers, its licence and how to cite it | |
+| [Downloading the release](#downloading-the-release) | Download three files with your web browser | |
 
 ## Before you begin
 
-Open a terminal in the `my-research` folder with the environment active, as in [Each time you come back](Tutorial-Installing#each-time-you-come-back). Each script below is complete: create it, save it in the `my-research` folder and run it with `python <name>.py`.
+Open a terminal in the `my-research` folder with the environment active, as in [Each time you come back](Tutorial-Installing-Demplan#each-time-you-come-back). Each script below is complete: create it, save it in the `my-research` folder and run it with `python <name>.py`.
 
-You need about 1 GB of free disk space and a web browser. Loading one year takes a few seconds. The last script on this page takes one to three minutes.
+You need about 1 GB of free disk space and a web browser for the download at the end of this page. The script of this page, `io_table_by_hand.py`, reads no data file. You can run it before you download anything.
+
+## Input-output tables, starting small
+
+The WIOD table for one year has 2,464 industries. Before you load it, this section works through a table with three. It takes the same steps demplan takes with the real table, by hand:
+
+1. read the table;
+2. divide each purchase by the buyer's gross output, which gives the input coefficients;
+3. lay the coefficients out as the arrays of an `Economy`;
+4. do steps 1 to 3 again in a short script.
+
+### Step 1: a table with three industries
+
+An input-output table records, for one year, who sold how much to whom. Here is one for an imaginary economy with three industries: farming, manufacturing and services. The values are millions of US dollars.
+
+| Sold by ↓ / bought by → | Farming | Manufacturing | Services | Final demand | Gross output |
+|---|---|---|---|---|---|
+| Farming | 10 | 40 | 0 | 50 | 100 |
+| Manufacturing | 20 | 50 | 30 | 100 | 200 |
+| Services | 5 | 30 | 20 | 45 | 100 |
+| Value added | 65 | 80 | 50 | | |
+| Gross output | 100 | 200 | 100 | | |
+
+How to read it:
+
+- **A row is one industry as a seller.** The manufacturing row says: manufacturing sold 20 to farming, 50 to manufacturing itself, 30 to services and 100 to final demand.
+- **A column is one industry as a buyer.** The farming column says: to produce, farming bought 10 from farming, 20 from manufacturing and 5 from services.
+- **Final demand** is what went to final use instead of to another industry: households, government, investment and so on.
+- **Gross output** is the value of everything an industry produced in the year. Along a row it is everything the industry sold. For farming: $`10 + 40 + 0 + 50 = 100`$.
+- **Value added** is what is left of an industry's gross output after its purchases from industries. For farming: $`100 - (10 + 20 + 5) = 65`$. So in this table each column, value added included, also adds up to gross output.
+
+One cell, read in full: row manufacturing, column farming holds 20. Farming bought 20 million US$ of manufactured goods.
+
+In formulas, write $`z_{ij}`$ for the purchase in row $`i`$, column $`j`$: what industry $`i`$ sold to industry $`j`$. Write $`f_i`$ for industry $`i`$'s final demand and $`x_i`$ for its gross output. Then each row says
+
+```math
+x_i = \sum_{j} z_{ij} + f_i
+```
+
+For manufacturing, $`i`$ is the second row: $`x = 20 + 50 + 30 + 100 = 200`$.
+
+### Step 2: input coefficients, by hand
+
+The table says how much farming bought in total. A plan needs something else: how much farming needs **per unit of its output**. Only then can it ask what farming would need if it produced 120 instead of 100.
+
+That ratio is the [input coefficient](Glossary#input-output-coefficient). It is the purchase divided by the gross output of the industry that **buys**, the total of the column:
+
+```math
+a_{ij} = \frac{z_{ij}}{x_j}
+```
+
+The farming column, worked out. Farming's gross output is 100:
+
+| Farming bought from | Purchase $`z_{ij}`$ | Divided by farming's gross output | Input coefficient $`a_{ij}`$ |
+|---|---|---|---|
+| Farming | 10 | 100 | 0.10 |
+| Manufacturing | 20 | 100 | 0.20 |
+| Services | 5 | 100 | 0.05 |
+
+So farming uses 0.20 million US$ of manufactured goods for each million US$ of its own output.
+
+The other two columns go the same way. Manufacturing divides by its gross output, 200; services divides by 100:
+
+| Sold by ↓ / bought by → | Farming (÷ 100) | Manufacturing (÷ 200) | Services (÷ 100) |
+|---|---|---|---|
+| Farming | 0.10 | 0.20 | 0 |
+| Manufacturing | 0.20 | 0.25 | 0.30 |
+| Services | 0.05 | 0.15 | 0.20 |
+
+For example, manufacturing buys from manufacturing $`50 / 200 = 0.25`$.
+
+Every unit in this page has [Leontief technology](Glossary#leontief-technology): fixed input coefficients, no substitution between inputs. A unit then uses each input in proportion to its output:
+
+```math
+\text{input used} = a_{ij} \times x_j
+```
+
+Multiplying back gives the table again: $`0.20 \times 100 = 20`$. If farming produced 120 instead, it would use $`0.20 \times 120 = 24`$ of manufactured goods.
+
+Value added has no coefficient in this list: it is not bought from any industry. For the WIOD table, demplan keeps each unit's value added as a separate number next to the unit, as [How the table becomes an economy](Tutorial-Loading-WIOD#how-the-table-becomes-an-economy) shows.
+
+### Step 3: from coefficients to input entries
+
+demplan does not store the coefficients as a grid. It stores them as input entries, the layout of [How inputs and outputs are stored](Tutorial-How-An-Economy-Is-Stored#how-inputs-and-outputs-are-stored). This step applies that layout to the three industries.
+
+Each industry becomes one **producing unit** that makes one **commodity**. As a reminder of the numbering:
+
+- Commodities: 0 farming products, 1 manufactured goods, 2 services.
+- Producing units: 0 farming, 1 manufacturing, 2 services. Unit 0 makes commodity 0, and so on.
+
+Now write one row per **input entry**: one unit (the buyer, a column of the grid), one commodity it uses (the seller, a row of the grid) and its coefficient. Go through the columns one after another, and leave out the zero:
+
+| Input entry | Unit (buyer) | Commodity (seller) | Coefficient |
+|---|---|---|---|
+| 0 | 0 farming | 0 farming | 0.10 |
+| 1 | 0 farming | 1 manufacturing | 0.20 |
+| 2 | 0 farming | 2 services | 0.05 |
+| 3 | 1 manufacturing | 0 farming | 0.20 |
+| 4 | 1 manufacturing | 1 manufacturing | 0.25 |
+| 5 | 1 manufacturing | 2 services | 0.15 |
+| 6 | 2 services | 1 manufacturing | 0.30 |
+| 7 | 2 services | 2 services | 0.20 |
+
+Services buys nothing from farming, so it has no entry for farming. The three units now have 3, 3 and 2 entries, which give the three arrays:
+
+- `input_commodity` is the Commodity column read from top to bottom: `[0, 1, 2, 0, 1, 2, 1, 2]`.
+- `input_coefficient` is the Coefficient column: `[0.1, 0.2, 0.05, 0.2, 0.25, 0.15, 0.3, 0.2]`.
+- `input_offsets` says where each unit's block of entries starts. Count each unit's entries (3, 3, 2), start with 0 and keep adding: $`0`$, $`0 + 3 = 3`$, $`3 + 3 = 6`$, $`6 + 2 = 8`$. So `input_offsets` is `[0, 3, 6, 8]`.
+
+In a picture:
+
+```text
+input entry         0     1     2     3     4     5     6     7
+input_commodity     0     1     2     0     1     2     1     2
+input_coefficient   0.1   0.2   0.05  0.2   0.25  0.15  0.3   0.2
+                    └─── unit 0 ────┘ └─── unit 1 ────┘ └ unit 2 ─┘
+input_offsets       0                 3                 6           8
+```
+
+As a reminder, unit $`i`$ owns the entries from `input_offsets[i]` up to, but not including, `input_offsets[i + 1]`:
+
+| Unit $`i`$ | `input_offsets[i]` | `input_offsets[i + 1]` | Owns input entries | Number of inputs |
+|---|---|---|---|---|
+| 0 farming | 0 | 3 | 0, 1, 2 | $`3 - 0 = 3`$ |
+| 1 manufacturing | 3 | 6 | 3, 4, 5 | $`6 - 3 = 3`$ |
+| 2 services | 6 | 8 | 6, 7 | $`8 - 6 = 2`$ |
+
+As a slice, `input_commodity[6:8]` is `[1, 2]`, the two commodities services buys.
+
+What each unit makes is stored the same way, in `output_commodity`, `output_coefficient` and `output_offsets`. Here each unit makes one commodity, so:
+
+- `output_commodity` is `[0, 1, 2]`;
+- `output_coefficient` is `[1.0, 1.0, 1.0]`: one unit of a unit's activity is one million US$ of its output;
+- `output_offsets` is `[0, 1, 2, 3]`: each unit owns one output entry.
+
+### Step 4: the same steps in a script
+
+`io_table_by_hand.py` types the table in, computes gross output and the input coefficients, builds the three input arrays with a loop, builds an `Economy` from them, and multiplies each coefficient back by gross output to check that the table's purchases come back. Save this as `io_table_by_hand.py`:
+
+```python
+import numpy as np
+from demplan import LEONTIEF, Economy
+
+industries = ["farming", "manufacturing", "services"]
+
+# Intermediate purchases, million US$.
+# Row: the industry that sells. Column: the industry that buys.
+purchases = np.array([
+    [10.0, 40.0, 0.0],
+    [20.0, 50.0, 30.0],
+    [5.0, 30.0, 20.0],
+])
+final_demand = np.array([50.0, 100.0, 45.0])
+
+# Gross output: everything an industry sells, to industries and to final demand.
+gross_output = purchases.sum(axis=1) + final_demand
+print("gross output:", gross_output.tolist())
+
+# Input coefficient: each purchase divided by the gross output of the industry that buys.
+coefficients = purchases / gross_output
+print("input coefficients, row = seller, column = buyer:")
+print(coefficients)
+
+# Each column becomes the input entries of one producing unit. Zero purchases are left out.
+input_offsets, input_commodity, input_coefficient = [0], [], []
+for buyer in range(3):
+    for seller in range(3):
+        if purchases[seller, buyer] > 0.0:
+            input_commodity.append(seller)
+            input_coefficient.append(float(coefficients[seller, buyer]))
+    input_offsets.append(len(input_commodity))
+print("input_offsets:    ", input_offsets)
+print("input_commodity:  ", input_commodity)
+print("input_coefficient:", input_coefficient)
+
+economy = Economy(
+    period=0,
+    commodity_id=np.arange(3, dtype=np.int64),
+    endowment=np.zeros(3),
+    unit_id=np.arange(3, dtype=np.int64),
+    technology_kind=[LEONTIEF] * 3,
+    technology_scale=np.ones(3),
+    input_offsets=np.array(input_offsets, dtype=np.int64),
+    input_commodity=np.array(input_commodity, dtype=np.int64),
+    input_coefficient=np.array(input_coefficient),
+    output_offsets=np.arange(4, dtype=np.int64),
+    output_commodity=np.arange(3, dtype=np.int64),
+    output_coefficient=np.ones(3),
+    consumer_id=np.arange(1, dtype=np.int64),
+)
+
+# Reading it back: coefficient times the buyer's gross output is the purchase again.
+for unit in range(economy.n_units):
+    window = economy.inputs_of(unit)
+    for seller, a in zip(economy.input_commodity[window], economy.input_coefficient[window]):
+        x = gross_output[unit]
+        print(f"{industries[unit]} buys {industries[seller]}: {a:.2f} x {x:.0f} = {a * x:.0f}")
+```
+
+```sh
+python io_table_by_hand.py
+```
+
+```text
+gross output: [100.0, 200.0, 100.0]
+input coefficients, row = seller, column = buyer:
+[[0.1  0.2  0.  ]
+ [0.2  0.25 0.3 ]
+ [0.05 0.15 0.2 ]]
+input_offsets:     [0, 3, 6, 8]
+input_commodity:   [0, 1, 2, 0, 1, 2, 1, 2]
+input_coefficient: [0.1, 0.2, 0.05, 0.2, 0.25, 0.15, 0.3, 0.2]
+farming buys farming: 0.10 x 100 = 10
+farming buys manufacturing: 0.20 x 100 = 20
+farming buys services: 0.05 x 100 = 5
+manufacturing buys farming: 0.20 x 200 = 40
+manufacturing buys manufacturing: 0.25 x 200 = 50
+manufacturing buys services: 0.15 x 200 = 30
+services buys manufacturing: 0.30 x 100 = 30
+services buys services: 0.20 x 100 = 20
+```
+
+Read the output against Steps 1 to 3:
+
+- **Line 1** is the Gross output column of Step 1: 100, 200 and 100.
+- **Lines 2 to 5** are the grid of coefficients from Step 2. numpy prints 0 as `0.` and pads the numbers so the columns line up.
+- **Lines 6 to 8** are the three arrays of Step 3, the same numbers as the picture.
+- **The last eight lines** take each input entry, multiply its coefficient by the buyer's gross output, and get back the eight purchases of the table that are not zero. The zero, farming sold to services, has no entry and no line.
+
+The rest of this step goes through the script part by part, with the value each line produces.
+
+#### The table as two arrays
+
+```python
+purchases = np.array([
+    [10.0, 40.0, 0.0],
+    [20.0, 50.0, 30.0],
+    [5.0, 30.0, 20.0],
+])
+final_demand = np.array([50.0, 100.0, 45.0])
+```
+
+`purchases` holds the nine purchases of the grid in Step 1, one inner list per row. `final_demand` holds the Final demand column.
+
+| Expression | Value | What it means |
+|---|---|---|
+| `purchases.shape` | `(3, 3)` | 3 rows and 3 columns |
+| `purchases[1, 0]` | `20.0` | Row 1 (manufacturing sells), column 0 (farming buys) |
+| `purchases[0, 2]` | `0.0` | Row 0 (farming sells), column 2 (services buys): nothing |
+
+Rows and columns count from 0, like commodities and units.
+
+#### Gross output
+
+```python
+gross_output = purchases.sum(axis=1) + final_demand
+```
+
+| Expression | Value | What happened |
+|---|---|---|
+| `purchases.sum(axis=1)` | `array([ 50., 100.,  55.])` | Each row added up: what each industry sold to industries. Farming: $`10 + 40 + 0 = 50`$ |
+| `... + final_demand` | `array([100., 200., 100.])` | `[50.0, 100.0, 45.0]` added entry by entry |
+| `gross_output.tolist()` | `[100.0, 200.0, 100.0]` | The same numbers as a plain list, for printing |
+
+This is the formula $`x_i = \sum_{j} z_{ij} + f_i`$ of Step 1, for all three rows at once.
+
+#### The coefficients
+
+```python
+coefficients = purchases / gross_output
+```
+
+`purchases` has 3 columns and `gross_output` has 3 numbers. numpy divides the first column by the first number, the second column by the second, and the third column by the third. That is Step 2: each purchase divided by the gross output of the industry that buys.
+
+| Expression | Value | Worked out |
+|---|---|---|
+| `coefficients[0, 0]` | `0.1` | $`10 / 100`$ |
+| `coefficients[2, 0]` | `0.05` | $`5 / 100`$ |
+| `coefficients[1, 1]` | `0.25` | $`50 / 200`$ |
+| `coefficients[1, 2]` | `0.3` | $`30 / 100`$ |
+
+#### The loop that builds the input arrays
+
+```python
+input_offsets, input_commodity, input_coefficient = [0], [], []
+for buyer in range(3):
+    for seller in range(3):
+        if purchases[seller, buyer] > 0.0:
+            input_commodity.append(seller)
+            input_coefficient.append(float(coefficients[seller, buyer]))
+    input_offsets.append(len(input_commodity))
+```
+
+This does Step 3. It starts with `input_offsets = [0]` and two empty lists. The outer loop takes the columns one at a time: `buyer` is 0, then 1, then 2, and each buyer is one producing unit. For each buyer, the inner loop goes down the rows: `seller` is 0, 1, 2. A purchase above zero becomes one input entry. When a column is done, the number of entries so far is appended to `input_offsets`.
+
+Every pass of the inner loop:
+
+| `buyer` | `seller` | `purchases[seller, buyer]` | Entry added? | `input_commodity` afterwards |
+|---|---|---|---|---|
+| 0 | 0 | 10.0 | yes | `[0]` |
+| 0 | 1 | 20.0 | yes | `[0, 1]` |
+| 0 | 2 | 5.0 | yes | `[0, 1, 2]` |
+| 1 | 0 | 40.0 | yes | `[0, 1, 2, 0]` |
+| 1 | 1 | 50.0 | yes | `[0, 1, 2, 0, 1]` |
+| 1 | 2 | 30.0 | yes | `[0, 1, 2, 0, 1, 2]` |
+| 2 | 0 | 0.0 | **no** | `[0, 1, 2, 0, 1, 2]` |
+| 2 | 1 | 30.0 | yes | `[0, 1, 2, 0, 1, 2, 1]` |
+| 2 | 2 | 20.0 | yes | `[0, 1, 2, 0, 1, 2, 1, 2]` |
+
+The three lists after each buyer:
+
+| After buyer | `input_commodity` | `input_coefficient` | `input_offsets` |
+|---|---|---|---|
+| (start) | `[]` | `[]` | `[0]` |
+| 0 farming | `[0, 1, 2]` | `[0.1, 0.2, 0.05]` | `[0, 3]` |
+| 1 manufacturing | `[0, 1, 2, 0, 1, 2]` | `[0.1, 0.2, 0.05, 0.2, 0.25, 0.15]` | `[0, 3, 6]` |
+| 2 services | `[0, 1, 2, 0, 1, 2, 1, 2]` | `[0.1, 0.2, 0.05, 0.2, 0.25, 0.15, 0.3, 0.2]` | `[0, 3, 6, 8]` |
+
+The loop finishes one buyer before it starts the next, so each unit's entries end up next to each other, as Step 3 requires.
+
+#### Building the economy
+
+`Economy(...)` takes every field of the economy by name. It checks every rule of the data model as it builds the economy, so if the script gets past this line, the economy is valid.
+
+| Argument | Value here | What it says |
+|---|---|---|
+| `period` | `0` | This is period 0 |
+| `commodity_id` | `np.arange(3, dtype=np.int64)`, which is `[0, 1, 2]` | Three commodities, numbered 0 to 2 |
+| `endowment` | `np.zeros(3)`, which is `[0., 0., 0.]` | Nothing is available without being produced: this small table has no labour |
+| `unit_id` | `[0, 1, 2]` | Three producing units |
+| `technology_kind` | `['leontief', 'leontief', 'leontief']` | Every unit has Leontief technology |
+| `technology_scale` | `[1., 1., 1.]` | One number per unit; Leontief does not read it |
+| `input_offsets`, `input_commodity`, `input_coefficient` | The three lists the loop built, turned into arrays | Step 3 |
+| `output_offsets` | `np.arange(4, dtype=np.int64)`, which is `[0, 1, 2, 3]` | Each unit owns one output entry |
+| `output_commodity` | `[0, 1, 2]` | Unit 0 makes commodity 0, and so on |
+| `output_coefficient` | `np.ones(3)`, which is `[1., 1., 1.]` | One unit of activity makes one unit of output |
+| `consumer_id` | `np.arange(1, dtype=np.int64)`, which is `[0]` | One consumer unit, standing for the final-demand column |
+
+#### Reading it back
+
+```python
+for unit in range(economy.n_units):
+    window = economy.inputs_of(unit)
+    for seller, a in zip(economy.input_commodity[window], economy.input_coefficient[window]):
+        x = gross_output[unit]
+        print(f"{industries[unit]} buys {industries[seller]}: {a:.2f} x {x:.0f} = {a * x:.0f}")
+```
+
+`economy.n_units` is 3, so the outer loop runs with `unit` equal to 0, 1 and 2. `economy.inputs_of(unit)` reads two neighbouring offsets and returns the unit's slice. The values in the first pass, `unit` equal to 0 (farming):
+
+| Line | Value when `unit` is 0 | What happened |
+|---|---|---|
+| `window = economy.inputs_of(unit)` | `slice(0, 3, None)` | `input_offsets[0]` is 0 and `input_offsets[1]` is 3 |
+| `economy.input_commodity[window]` | `array([0, 1, 2])` | Entries 0, 1, 2 |
+| `economy.input_coefficient[window]` | `array([0.1 , 0.2 , 0.05])` | Entries 0, 1, 2 |
+| `x = gross_output[unit]` | `100.0` | Farming's gross output |
+| first `print` | `farming buys farming: 0.10 x 100 = 10` | `seller` 0, `a` 0.1 |
+
+The last pass, with `unit` equal to 2 (services), reads `slice(6, 8, None)`, entries 6 and 7, and prints the last two lines of the output. This inner loop works like the loop over unit 0's inputs in [`one_unit.py`](Tutorial-Reading-The-dep1ex01-Plan#the-producing-unit-line-by-line).
+
+<details>
+<summary>The Python in <code>io_table_by_hand.py</code>, one piece at a time</summary>
+
+- **`["farming", "manufacturing", "services"]`** is a list. `industries[0]` is `"farming"`.
+- **`.sum(axis=1)`** adds along each row; `axis=0` would add down each column.
+- **`/`** between two arrays works entry by entry, as `+` does in [`balance_by_hand.py`](Tutorial-The-Difference-Report#supply-minus-use-rebuilt-by-hand).
+- **`for buyer in range(3):`** runs the indented lines below it three times, with `buyer` equal to 0, 1 and 2. A loop inside a loop runs completely for each pass of the outer one.
+- **`.append(x)`** adds `x` to the end of a list.
+- **`float(...)`** turns numpy's number into a plain Python number, so the list prints as `0.1` and not as `np.float64(0.1)`.
+- **`a, b, c = [0], [], []`** gives three names three values at once.
+- **`np.arange(3, dtype=np.int64)`** is `[0, 1, 2]`. **`np.zeros(3)`** and **`np.ones(3)`** are three zeros and three ones.
+- **`[LEONTIEF] * 3`** is a list with `LEONTIEF` repeated three times.
+- **`:.0f`** in an f-string prints no decimals, as `:.2f` prints two.
+
+The rest works as on earlier pages: the two-dimensional array and `.tolist()` as in [`small_plan.py`](Tutorial-Reading-A-Plan#checking-the-hand-calculation-with-a-script), `if` as in [`two_years.py`](Tutorial-The-Two-Year-Experiment#what-the-rest-of-the-script-does), `zip` as in [`one_unit.py`](Tutorial-Reading-The-dep1ex01-Plan#the-producing-unit-line-by-line).
+
+</details>
+
+`load_wiod` does the same with the WIOD table, for 2,327 producing units instead of three. [One unit, looked at closely](Tutorial-Loading-WIOD#one-unit-looked-at-closely), on the next page, checks this on one real unit.
 
 ## What the WIOD 2016 release is
+
+As a reminder of the words from the small table above:
 
 - An **input-output table** records, for one year, how much each industry bought from every other industry and how much of each industry's output went to final use: households, government, investment and so on.
 - That final use is called **final demand**.
@@ -45,7 +429,7 @@ The release asks every user to cite this paper:
 
 > Timmer, M. P., Dietzenbacher, E., Los, B., Stehrer, R. and de Vries, G. J. (2015). An Illustrated User Guide to the World Input–Output Database: the Case of Global Automotive Production. *Review of International Economics* 23: 575–605.
 
-Cite the dataset as well, with its identifier `doi:10.34894/PJ2M1C`. [Tutorial: Reproducible results](Tutorial-Reproducible-Results) lists everything to cite in a paper.
+Cite the dataset as well, with its identifier `doi:10.34894/PJ2M1C`. [How to cite](Tutorial-Repeating-A-Run#how-to-cite) lists everything to cite in a paper.
 
 ## Downloading the release
 
@@ -76,503 +460,55 @@ wiod/
 > [!NOTE]
 > A browser may rename a file it has downloaded before, for example to `WIOTS_in_EXCEL (1).zip`. Rename it back, or the scripts below will not find it.
 
-## Loading one year
+## Key points
 
-`load_wiod(path, year)` reads one year of the release. `path` is the zip file; `year` is a whole number from 2000 to 2014. Save this as `wiod_first_look.py`:
+- In an input-output table a row is an industry as a seller and a column an industry as a buyer.
+  Gross output is everything an industry sold, to industries and to final demand.
+- The input coefficient $`a_{ij} = z_{ij} / x_j`$ divides a purchase by the gross output of the
+  industry that buys.
+- Each industry becomes one Leontief producing unit that makes one commodity; zero purchases get no
+  input entry.
+- The WIOD 2016 release covers 28 EU countries, 15 other major countries and a model of the rest of
+  the world, for 2000 to 2014, with 56 industries each, in millions of US dollars. It is licensed
+  CC BY 4.0 and asks to be cited.
+- Download it with a browser and do not unzip `WIOTS_in_EXCEL.zip`.
 
-```python
-import numpy as np
-from demplan import load_wiod
+## Exercises
 
-table = load_wiod("wiod/WIOTS_in_EXCEL.zip", 2014)
-economy = table.economy
-observed = table.observed
+1. In the three-industry table, services produces 120 instead of 100 next year, with the same
+   coefficients. How much does it buy from manufacturing?
 
-print("commodities:", economy.n_commodities)
-print("producing units:", economy.n_units)
-print("consumer units:", economy.n_consumers)
-print("technology labels:", economy.technology_kind[0], "on all units:",
-      bool(np.all(economy.technology_kind == economy.technology_kind[0])))
+<details>
+<summary>Answer</summary>
 
-region = economy.commodity_extra["region"]
-industry = economy.commodity_extra["industry"]
-print("first commodity:", region[0], industry[0])
-print("last commodity:", region[-1], industry[-1])
+Services buys $`0.30`$ of manufactured goods per unit of its output, so
+$`0.30 \times 120 = 36`$ million US$, where it bought 30 at an output of 100. That is the rule
+$`\text{input used} = a_{ij} \times x_j`$ of [Step 2](#step-2-input-coefficients-by-hand).
 
-buyers = economy.consumer_extra
-print("first five consumer units:",
-      [f"{r} {d}" for r, d in zip(buyers["region"][:5], buyers["final_demand"][:5])])
-print("unit_extra keys:", sorted(economy.unit_extra))
+</details>
 
-print("observed plan:", type(observed).__name__)
-print("gross output of the first unit, million US$:", round(observed.output[0], 1))
-```
+2. Raise farming's final demand from 50 to 70 in `io_table_by_hand.py` and run it. What happens to
+   farming's gross output and to its input coefficients?
 
-```sh
-python wiod_first_look.py
-```
+<details>
+<summary>Answer</summary>
+
+Change the line to `final_demand = np.array([70.0, 100.0, 45.0])`. The first lines of the output:
 
 ```text
-...\wiod_first_look.py:4: WiodUnproducedInputs: 2298 producing units use products that no unit produces, 6,992.50 million US$ in all: MLT A02, ROW M73. These uses are not input entries; each unit's total is in unit_extra['unproduced_input_use'].
-  table = load_wiod("wiod/WIOTS_in_EXCEL.zip", 2014)
-commodities: 2464
-producing units: 2327
-consumer units: 220
-technology labels: leontief on all units: True
-first commodity: AUS A01
-last commodity: ROW U
-first five consumer units: ['AUS CONS_h', 'AUS CONS_np', 'AUS CONS_g', 'AUS GFCF', 'AUS INVEN']
-unit_extra keys: ['cif_fob_adjustment', 'industry', 'international_transport_margins', 'purchases_by_nonresidents', 'purchases_by_residents_abroad', 'region', 'taxes_less_subsidies', 'unproduced_input_use', 'value_added']
-observed plan: AllocatedPlan
-gross output of the first unit, million US$: 70292.0
+gross output: [120.0, 200.0, 100.0]
+input coefficients, row = seller, column = buyer:
+[[0.08333333 0.2        0.        ]
+ [0.16666667 0.25       0.3       ]
+ [0.04166667 0.15       0.2       ]]
 ```
 
-The first two lines are a **warning**, not an error: the script went on and printed its results. [Products that no unit produces](#products-that-no-unit-produces) explains this warning.
-
-Python starts a warning line with the script's path (shortened to `...` here) and the line number, and shows the line of the script that caused the warning below it.
-
-`load_wiod` returns a `WiodTable` with two fields:
-
-- `economy`, the economy the table describes;
-- `observed`, the flows the table records, laid out as a plan of that economy.
-
-### How the table becomes an economy
-
-| In the table | In the `Economy` |
-|---|---|
-| One industry of one economy (for example `AUS A01`, Australian crop and animal production) | One **commodity**. There are 44 × 56 = 2,464. `commodity_extra["region"]` and `commodity_extra["industry"]` hold the two codes |
-| An industry with positive gross output | One **producing unit** that makes that commodity. Industries with no output that year keep their commodity and get no unit: in 2014 there are 137 of them, so 2,464 − 137 = 2,327 units |
-| The column of intermediate purchases of an industry | The unit's inputs. Each input coefficient is the purchase divided by the unit's gross output |
-| A purchase of a product that has no producing unit | No input entry. The unit's total of such purchases is in `unit_extra["unproduced_input_use"]` |
-| One final-demand column of one economy | One **consumer unit**. Five per economy, 44 × 5 = 220 |
-| The rows below the table body (taxes less subsidies, value added and the others) | Arrays in `unit_extra`, one entry per unit |
-
-Every unit carries the label `leontief` ([Leontief technology](Glossary#leontief-technology)): fixed input coefficients, no substitution between inputs. The coefficients are the table's own ratios for that year.
-
-> [!NOTE]
-> demplan files every final-demand column as a consumer unit, investment and inventory changes included. This is a layout, not a theory: it keeps every number of the table in the plan. Your procedure decides what to do with each column.
-
-<details>
-<summary>The six rows below the table body, and the five final-demand codes</summary>
-
-The rows below the table body sit between the industries' intermediate purchases and their gross output. The loader keeps six of them, each under its own `unit_extra` key, in millions of US dollars, with the label the table itself gives the row:
-
-| `unit_extra` key | Row code | The table's label |
-|---|---|---|
-| `taxes_less_subsidies` | `TXSP` | taxes less subsidies on products |
-| `cif_fob_adjustment` | `EXP_adj` | Cif/ fob adjustments on exports |
-| `purchases_by_residents_abroad` | `PURR` | Direct purchases abroad by residents |
-| `purchases_by_nonresidents` | `PURNR` | Purchases on the domestic territory by non-residents |
-| `value_added` | `VA` | Value added at basic prices |
-| `international_transport_margins` | `IntTTM` | International Transport Margins |
-
-"Cif" and "fob" are two ways of valuing traded goods: cif (cost, insurance, freight) includes the cost of delivering them to the importing country's border, fob (free on board) values them at the exporting country's border.
-
-demplan stores these rows so that no number of the table is lost. No function of the library reads them.
-
-The five final-demand codes in `consumer_extra["final_demand"]` are named in the table's own header:
-
-| Code | Final demand |
-|---|---|
-| `CONS_h` | final consumption expenditure by households |
-| `CONS_np` | final consumption expenditure by non-profit organisations serving households (NPISH) |
-| `CONS_g` | final consumption expenditure by government |
-| `GFCF` | gross fixed capital formation |
-| `INVEN` | changes in inventories and valuables |
+Farming's gross output rises to $`10 + 40 + 0 + 70 = 120`$. Its purchases stay at 10, 20 and 5, so
+its coefficients, in the first column, fall to $`10/120`$, $`20/120`$ and $`5/120`$. The other two
+columns do not change.
 
 </details>
-
-### Products that no unit produces
-
-Some units buy a product that has no output that year, and so has no producing unit. The loader does not turn these purchases into input entries. Instead, each unit's total purchases of such products go into `unit_extra["unproduced_input_use"]`, 0.0 for a unit that buys none, and the loader issues the `WiodUnproducedInputs` warning you saw. Every year of the release has such purchases.
-
-<details>
-<summary>Which products, how much, and why they are not inputs</summary>
-
-In 2014 two such products are bought:
-
-- `ROW M73` has zero gross output in every year of the release, yet about 2,240 units buy it, for 6,992.5 million US$ in 2014. The table balances its row with negative final demand of the same size.
-- Purchases of `MLT A02` add up to less than 0.00001 million US$.
-
-Why they are not input entries: nothing produces the product and no endowment holds it, so a Leontief unit that needed it could produce nothing.
-
-The observed plan follows the input entries: its `input_use` leaves these purchases out, and its `consumption` keeps final demand as the table records it. [The observed plan](#the-observed-plan) shows what that does to supply minus use.
-
-</details>
-
-### Units that buy no product
-
-In every year of the release, 29 to 31 units with positive output buy nothing from the table. The next section gives these units their labour input, except the rest of the world's `ROW T`: the rest of the world has no labour data.
-
-<details>
-<summary>Which units, and why they need an input</summary>
-
-In 2014 they are industry `T` of 28 economies and `IND O84`.
-
-Without a labour commodity such a unit has no input entry at all, and a Leontief technology reads a unit without inputs as able to produce any quantity at no cost.
-
-</details>
-
-## Choosing how labour enters
-
-The input-output table has no labour data. The argument `labor=` decides whether labour enters the economy, and as what:
-
-| `labor=` | Labour is measured as | Files needed |
-|---|---|---|
-| `None` (the default) | No labour commodity | The zip file only |
-| `"hours"` | Hours worked by employees (the SEA variable `H_EMPE`), millions of hours | `sea=` |
-| `"compensation"` | Compensation of employees (the SEA variable `COMP`), converted from national currency to millions of US$ at the year's exchange rate | `sea=` and `exchange_rates=` |
-
-Neither measure counts the self-employed: both cover employees only. Which measure stands for labour input, or whether either does, is a theoretical choice. The library does not make it for you.
-
-With a measure chosen, each economy that has data gets one labour commodity, placed after the 2,464 products. Its endowment is the economy's total labour input that year. Each unit uses its economy's labour at the unit's labour figure divided by its gross output.
-
-Save this as `wiod_labour.py`:
-
-```python
-import numpy as np
-from demplan import load_wiod
-
-table = load_wiod(
-    "wiod/WIOTS_in_EXCEL.zip",
-    2014,
-    labor="hours",
-    sea="wiod/Socio_Economic_Accounts.xlsx",
-)
-economy = table.economy
-region = economy.commodity_extra["region"]
-industry = economy.commodity_extra["industry"]
-
-labour = np.flatnonzero(industry == "labor")
-print("commodities:", economy.n_commodities)
-print("labour commodities:", labour.size)
-print("first labour commodity:", labour[0], region[labour[0]], industry[labour[0]])
-
-germany = labour[region[labour] == "DEU"][0]
-print("hours worked by employees in Germany, millions:", round(economy.endowment[germany], 1))
-
-observed_flag = economy.unit_extra["labor_observed"]
-print("units without a labour figure:", int((observed_flag == 0.0).sum()))
-```
-
-```sh
-python wiod_labour.py
-```
-
-```text
-...\wiod_labour.py:4: WiodUnproducedInputs: 2298 producing units use products that no unit produces, 6,992.50 million US$ in all: MLT A02, ROW M73. These uses are not input entries; each unit's total is in unit_extra['unproduced_input_use'].
-  table = load_wiod(
-...\wiod_labour.py:4: WiodLaborGap: 102 producing units have no labour figure, so they have no labour input and unit_extra['labor_observed'] is 0.0: CHN (47 units), ROW (55 units)
-  table = load_wiod(
-commodities: 2506
-labour commodities: 42
-first labour commodity: 2464 AUS labor
-hours worked by employees in Germany, millions: 49721.0
-units without a labour figure: 102
-```
-
-The first two lines are the warning you met in the first script. The next two are a second warning, `WiodLaborGap`. It lists the economies whose units have no labour figure:
-
-- **The rest of the world (`ROW`)** has no socio-economic accounts, so it has no labour figure under either measure.
-- **China (`CHN`)** has no hours worked by employees in the SEA. Under `labor="compensation"` China has data.
-
-A unit without a figure gets no labour input, and `unit_extra["labor_observed"]` is 0.0 for it (1.0 for every other unit). Such a unit produces without labour in this economy, so any result that counts labour treats its output as free. Examples are a labour total or a labour-minimising plan.
-
-Decide how your study handles those units before you draw conclusions, and say so in the paper.
-
-<details>
-<summary>Optional: compensation of employees instead of hours</summary>
-
-For compensation of employees, save this as `wiod_compensation.py`:
-
-```python
-import numpy as np
-from demplan import load_wiod
-
-table = load_wiod(
-    "wiod/WIOTS_in_EXCEL.zip",
-    2014,
-    labor="compensation",
-    sea="wiod/Socio_Economic_Accounts.xlsx",
-    exchange_rates="wiod/Exchange_Rates.xlsx",
-)
-economy = table.economy
-region = economy.commodity_extra["region"]
-labour = np.flatnonzero(economy.commodity_extra["industry"] == "labor")
-germany = labour[region[labour] == "DEU"][0]
-print("labour commodities:", labour.size)
-print("compensation of employees in Germany, million US$:", round(economy.endowment[germany], 1))
-```
-
-```sh
-python wiod_compensation.py
-```
-
-```text
-...\wiod_compensation.py:4: WiodUnproducedInputs: 2298 producing units use products that no unit produces, 6,992.50 million US$ in all: MLT A02, ROW M73. These uses are not input entries; each unit's total is in unit_extra['unproduced_input_use'].
-  table = load_wiod(
-...\wiod_compensation.py:4: WiodLaborGap: 55 producing units have no labour figure, so they have no labour input and unit_extra['labor_observed'] is 0.0: ROW (55 units)
-  table = load_wiod(
-labour commodities: 43
-compensation of employees in Germany, million US$: 1969898.5
-```
-
-</details>
-
-<details>
-<summary>Optional: hiding the two warnings</summary>
-
-To hide the two warnings once you have read them, add these lines before `load_wiod`:
-
-```python
-import warnings
-from demplan import WiodLaborGap, WiodUnproducedInputs
-
-warnings.simplefilter("ignore", WiodLaborGap)
-warnings.simplefilter("ignore", WiodUnproducedInputs)
-```
-
-</details>
-
-### Errors you may meet
-
-A wrong argument or a missing file stops `load_wiod` with a `ValueError` that names the fix.
-
-<details>
-<summary>The five errors, what their last line says, and the fix</summary>
-
-| What you did | What the last line of the error says | Fix |
-|---|---|---|
-| `labor="hours"` without `sea=` | `ValueError: labor='hours' needs sea, the path of Socio_Economic_Accounts.xlsx, which holds the hours worked by employees per economy and industry` | Add `sea="wiod/Socio_Economic_Accounts.xlsx"` |
-| `labor="compensation"` without `exchange_rates=` | `ValueError: labor='compensation' needs exchange_rates, the path of Exchange_Rates.xlsx, which holds the rate that converts compensation from national currency to US$` | Add `exchange_rates="wiod/Exchange_Rates.xlsx"` |
-| A measure the loader does not know, such as `labor="employment"` | `ValueError: labor is 'employment'; expected None, 'compensation' or 'hours'` | Use one of the three |
-| A year outside the release, or a year in quotes such as `"2014"` | `ValueError: year is 2015; the WIOD 2016 release covers the years 2000 to 2014, given as an integer` | Use a whole number from 2000 to 2014, without quotes |
-| A path that does not exist | ``demplan.io.LoadError: cannot read `WIOTS_in_EXCEL.zip`: ...`` followed by your operating system's own words for "file not found" | Check that the file is in the `wiod` folder and that the path in the script starts with `wiod/` |
-
-`LoadError` is a kind of `ValueError`, so code that catches `ValueError` catches it too. Import it with `from demplan import LoadError`.
-
-</details>
-
-## The observed plan
-
-`table.observed` is an `AllocatedPlan` ([allocated plan](Glossary#allocated-plan)): a plan whose consumption is what was handed out, not what anybody asked for. [Tutorial: Reading a plan](Tutorial-Reading-A-Plan) explains the two kinds.
-
-Its fields are the table's flows:
-
-| Plan field | From the table |
-|---|---|
-| `output` | Each unit's gross output |
-| `input_use` | The intermediate purchases, entry by entry |
-| `consumption` | Final demand: one row per consumer unit (final-demand column), one column per commodity. Negative entries, such as inventory draw-downs, are kept |
-| `shared_use` | Zero everywhere: the table has no quantity used in common |
-
-Save this as `wiod_observed.py`:
-
-```python
-import warnings
-
-import numpy as np
-from demplan import WiodUnproducedInputs, load_wiod, plan_differences
-
-warnings.simplefilter("ignore", WiodUnproducedInputs)
-table = load_wiod("wiod/WIOTS_in_EXCEL.zip", 2014)
-economy, observed = table.economy, table.observed
-
-print("absent fields:", observed.absent_fields)
-print("consumption block:", observed.consumption.shape)
-print("shared use, largest entry:", observed.shared_use.max())
-
-report = plan_differences(economy, observed)
-balance = report.material_balance
-produced = np.zeros(economy.n_commodities, dtype=bool)
-produced[economy.output_commodity] = True
-relative = np.abs(balance.difference[produced]) / balance.supply[produced]
-print("largest supply-minus-use gap of a produced commodity, relative to supply:",
-      f"{relative.max():.1e}")
-region = economy.commodity_extra["region"]
-industry = economy.commodity_extra["industry"]
-for commodity in np.flatnonzero(~produced & (balance.difference != 0.0)):
-    print("gap on", region[commodity], industry[commodity], "(no producing unit):",
-          f"{balance.difference[commodity]:.6g}")
-print("use of products no unit produces, million US$:",
-      round(economy.unit_extra["unproduced_input_use"].sum(), 1))
-
-negatives = report.non_negativity.negative_count
-print("negative entries:", dict(negatives))
-category = economy.consumer_extra["final_demand"]
-for code in ("GFCF", "INVEN"):
-    print(code, "negative entries:", int((observed.consumption[category == code] < 0).sum()))
-print(report.budget.why_not_computed)
-```
-
-```sh
-python wiod_observed.py
-```
-
-```text
-absent fields: ()
-consumption block: (220, 2464)
-shared use, largest entry: 0.0
-largest supply-minus-use gap of a produced commodity, relative to supply: 1.7e-14
-gap on MLT A02 (no producing unit): 4.55274e-06
-gap on ROW M73 (no producing unit): 6992.5
-use of products no unit produces, million US$: 6992.5
-negative entries: {'output': 0, 'input_use': 0, 'consumption': 2109, 'shared_use': 0}
-GFCF negative entries: 54
-INVEN negative entries: 2055
-the budget difference needs a price, income per consumer unit and total expenditure per consumer unit, all filed by the mechanism in Plan.valuation; this plan has no declared price (pass price= naming the valuation key the prices are filed under; this plan carries no valuation key); no valuation['income']; no valuation['expenditure']
-```
-
-Read it as follows:
-
-- **Supply minus use is zero for every produced commodity**, to within rounding.
-- **The two products without a producing unit show a gap**: 6,992.5 million US$ for `ROW M73`, the same amount as the purchases filed in `unproduced_input_use`.
-- **2,109 consumption entries are negative**: 54 in fixed capital formation and 2,055 in inventory changes. They are data, not errors.
-- **No budget difference.** The table records quantities in money but no prices, incomes or expenditures of consumer units, so the report says what is missing instead of printing a number.
-
-<details>
-<summary>Why each of these holds</summary>
-
-**Produced commodities balance.** In an input-output table each product's intermediate and final use add up to its gross output, and the loader keeps that identity for every product that has a producing unit. `produced` marks those commodities: `economy.output_commodity` lists the commodity of every output entry.
-
-**The gap on the two products.** Their purchases by units are not input entries, so the observed plan's use of them is their final demand alone, which is negative. Their supply is 0, so supply minus use is the size of that negative final demand.
-
-**Negative entries.** A negative inventory change means the year drew on stocks built up before.
-
-</details>
-
-> [!WARNING]
-> Every quantity in this economy is money: millions of US dollars at the year's prices. "One unit of steel" means one million dollars' worth. A procedure written for physical quantities runs on it without complaint, and you have to decide whether its results mean anything in money terms.
-
-## A first comparison with the observed plan
-
-A procedure's plan and the observed plan describe the same economy, so `compare_plans` can set them side by side.
-
-This section runs the reference solution as the procedure: the plan that meets a declared final demand with the fewest hours of labour. [Tutorial: Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) introduced it.
-
-`ReferenceProcedure(objective)` wraps the reference solution in the shape of a coordination procedure, an object with a `solve(economy, seed)` method. `run` can then run it like any other procedure and attach its round count, time and difference report. The linear program makes no random choices, so it ignores the seed.
-
-Two statements are yours to make before the program can run:
-
-1. **Negative final demand.** A floor on final consumption cannot be negative. This script meets at least the positive part of final demand, and treats each inventory draw-down as a stock available this year without production: it adds the drawn-down amount to the commodity's endowment.
-2. **What counts as cost.** Hours worked by employees, in the 42 economies that have them.
-
-Without the first statement the program has no solution.
-
-<details>
-<summary>Why the program is infeasible without the first statement</summary>
-
-Each economy's labour endowment is the hours its employees worked in 2014, and the observed plan uses all of them. With the negative final demand cut to zero and no endowment in its place, the goods the table drew from stocks have to be produced this year. That needs more hours than the endowments hold.
-
-`reference_solution` then stops with `demplan.reference.ReferenceInfeasible: the reference program for minimize_labor has no optimum: The problem is infeasible.` followed by the solver's status in brackets.
-
-</details>
-
-Save this as `wiod_compare.py`:
-
-```python
-import dataclasses
-import warnings
-
-import numpy as np
-from demplan import (
-    MinimizeLabor,
-    ReferenceProcedure,
-    WiodLaborGap,
-    WiodUnproducedInputs,
-    compare_plans,
-    input_use_on,
-    load_wiod,
-    run,
-)
-
-warnings.simplefilter("ignore", WiodLaborGap)
-warnings.simplefilter("ignore", WiodUnproducedInputs)
-table = load_wiod(
-    "wiod/WIOTS_in_EXCEL.zip",
-    2014,
-    labor="hours",
-    sea="wiod/Socio_Economic_Accounts.xlsx",
-)
-economy, observed = table.economy, table.observed
-labour = np.flatnonzero(economy.commodity_extra["industry"] == "labor")
-
-# Final demand per commodity. Inventory draw-downs make some of it negative.
-final_demand = observed.total_consumption(economy)
-print("commodities with negative final demand:", int((final_demand < 0).sum()))
-
-# Your statement 1: a draw-down is a stock available this year without production.
-endowment = economy.endowment + np.maximum(-final_demand, 0.0)
-economy_with_stocks = dataclasses.replace(economy, endowment=endowment)
-
-# Your statement 2: meet at least the positive final demand, spending the fewest hours.
-objective = MinimizeLabor(targets=np.maximum(final_demand, 0.0), counted=labour)
-
-result = run(ReferenceProcedure(objective), economy_with_stocks, seed=0)
-print("solver seconds:", round(result.summary.wall_seconds))
-
-print("hours, observed:", round(input_use_on(economy, observed, labour), 1))
-print("hours, reference:", round(input_use_on(economy, result.plan, labour), 1))
-
-comparison = compare_plans(observed, result.plan)
-for field, value in comparison.max_relative_difference.items():
-    print("largest relative difference in", field, f"{value:.2e}")
-gap = abs(result.plan.output - observed.output)
-print("largest absolute difference in output, million US$:", round(gap.max(), 2))
-for field, reason in comparison.not_compared.items():
-    print(field, "not compared:", reason)
-```
-
-```sh
-python wiod_compare.py
-```
-
-The solver needs one to three minutes. Your number of seconds will differ from the one below:
-
-```text
-commodities with negative final demand: 50
-solver seconds: 58
-hours, observed: 2025756.6
-hours, reference: 2025756.3
-largest relative difference in output 1.35e-02
-largest relative difference in input_use 1.35e-02
-largest relative difference in shared_use 0.00e+00
-largest absolute difference in output, million US$: 0.22
-consumption not compared: the two plans' consumption columns name different commodities
-```
-
-What the numbers say:
-
-- **The hours agree.** With fixed coefficients and exactly one producer per product, meeting the table's final demand leaves no choice about how much to produce. The reference plan and the observed plan need the same labour, up to the solver's rounding.
-- **The largest relative difference is 1.35%**, on a small industry. The largest absolute gap in the whole plan is 0.22 million US$. Look at both numbers before you read a relative difference as a finding.
-- **Consumption is not compared.** The reference plan has one consumption column per commodity with a positive floor, the observed plan one per commodity, so their columns name different commodities.
-
-<details>
-<summary>Where the 1.35% comes from</summary>
-
-`compare_plans` reports, for each field, the largest
-
-```math
-\frac{\lvert a - b\rvert}{\max(\lvert a\rvert, \lvert b\rvert)}
-```
-
-over all entries.
-
-The linear-programming solver stops once every constraint holds to within a small absolute tolerance. On the smallest industries that tolerance is a noticeable share of output: the 1.35% sits on an industry whose output is about 1.2 million US$.
-
-</details>
-
-This comparison checks the setup rather than a mechanism: a procedure that makes no choices reproduces the table. A procedure that makes choices, such as your own from [Tutorial: Writing your own procedure](Tutorial-Writing-Your-Own-Procedure), runs on the same economy in the same way. `compare_plans` then measures how far its choices move the plan from the recorded one.
-
-## Limits of this data
-
-- **Money, not physical quantities.** See the warning above.
-- **Labour is employees only**, and missing for the rest of the world under both measures and for China under hours.
-- **Some purchases are not inputs.** Purchases of products that no unit produces (`ROW M73` in every year) are kept in `unit_extra["unproduced_input_use"]`, not in any unit's technology.
-- **Some units buy no product.** In 2014, industry `T` of 28 economies and `IND O84` have no input from the table; only a labour measure gives them one, and `ROW T` has none even then.
-- **One year is one economy.** You can load 2000 to 2014 as fifteen economies, but consecutive tables were not produced by one evolution rule. If you run them as a trajectory, say how you read the change between years.
-- **The data model is a closed economy.** The world table is closed as a whole, so this holds for the 44 economies together, not for any one of them.
 
 ## Next
 
-[Tutorial: Building your own economy](Tutorial-Building-Your-Own-Economy).
+[Tutorial: Loading WIOD](Tutorial-Loading-WIOD).

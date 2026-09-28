@@ -21,7 +21,7 @@ Before this page: [Reference: Checks and residuals](Reference-Checks-And-Residua
 The examples run in order in one Python session, in a folder that holds the data files:
 `dep1ex01.clj.gz`, and the WIOD files `WIOTS_in_EXCEL.zip`, `Socio_Economic_Accounts.xlsx`
 and `Exchange_Rates.xlsx`. [Tutorial: First run](Tutorial-First-Run) shows how to download a
-dep1ex archive, and [Tutorial: Real input-output data](Tutorial-Real-Input-Output-Data) the
+dep1ex archive, and [Tutorial: Real input-output data](Tutorial-Real-Input-Output-Data#downloading-the-release) the
 WIOD files.
 
 ```python

@@ -28,7 +28,7 @@ The non-negativity check does not check a bad's price, because a bad may carry a
 
 Income minus expenditure, per consumer unit.
 
-The library computes it only when the plan carries a price, `income` and `expenditure` in its `valuation`, and you name the price with `price=`. See [Reading a plan](Tutorial-Reading-A-Plan#step-6-declare-the-price).
+The library computes it only when the plan carries a price, `income` and `expenditure` in its `valuation`, and you name the price with `price=`. See [Reading a plan](Tutorial-The-Difference-Report#step-6-declare-the-price).
 
 ### Cobb-Douglas technology
 
@@ -104,7 +104,7 @@ It is 5000 for every council in dep1ex01. It is a flow given from outside, not a
 
 What the economy becomes after one period's plan: capital accumulation, technical change, resource depletion, population change.
 
-It belongs to you, and it is an argument (`advance`) of the multi-period tool. The page [Several periods](Tutorial-Several-Periods) uses one.
+It belongs to you, and it is an argument (`advance`) of the multi-period tool. [The two-year experiment](Tutorial-The-Two-Year-Experiment) uses one, and [Your own evolution rule](Tutorial-Your-Own-Evolution-Rule) writes one.
 
 It is not called an iteration rule; see [iteration](#iteration).
 
@@ -207,7 +207,7 @@ It has two layers:
 - the [physical layer](#physical-layer): who makes, uses and gets how much of what;
 - the [extension layer](#extension-layer): prices and other values.
 
-See [Reading a plan](Tutorial-Reading-A-Plan).
+See [Reading a plan](Tutorial-Reading-A-Plan#the-two-layers-of-a-plan).
 
 ### Producing unit
 
@@ -323,7 +323,7 @@ The four quantities are:
 - a non-negative capital stock;
 - the stock-flow identity.
 
-See [Several periods](Tutorial-Several-Periods).
+See [Your own evolution rule](Tutorial-Your-Own-Evolution-Rule#the-coverage-table).
 
 ### Declaration
 
@@ -403,7 +403,7 @@ The loader writes it into `commodity_extra["hahnel_kind"]`. It belongs to the Ha
 
 A property a mechanism may have: scaling every nominal quantity (prices, incomes) by the same factor leaves the physical plan unchanged.
 
-`check_homogeneity` measures how far a mechanism is from it. See [Checking your mechanism](Tutorial-Checking-Your-Mechanism).
+`check_homogeneity` measures how far a mechanism is from it. See [Homogeneity and determinism](Tutorial-Homogeneity-And-Determinism).
 
 ### Linearization
 
@@ -422,7 +422,7 @@ It turns decreasing returns into constant returns, and it anchors the benchmark 
 
 The sentence a report puts beside a number it cannot compute, saying what is missing.
 
-The number is `None`, never 0 and never NaN. The sentence is `why_not_computed`, or an entry of `not_checked`. [Reading a plan](Tutorial-Reading-A-Plan#every-reason-a-number-is-not-computed) lists every reason.
+The number is `None`, never 0 and never NaN. The sentence is `why_not_computed`, or an entry of `not_checked`. [Reading a plan](Tutorial-The-Difference-Report#every-reason-a-number-is-not-computed) lists every reason.
 
 ### Non-negativity check
 
@@ -497,7 +497,7 @@ The library reads `leontief` and `cobb_douglas` by itself, and any other label o
 
 For one output entry, what the unit's planned inputs can produce under its technology minus what the plan records.
 
-Negative means the plan asks for more than the inputs can make. `technology_margins` computes it. See [Checking your mechanism](Tutorial-Checking-Your-Mechanism).
+Negative means the plan asks for more than the inputs can make. `technology_margins` computes it. See [Bads and technology margins](Tutorial-Bads-And-Technology-Margins#checking-a-plan-against-a-technology).
 
 ### Valuation
 
@@ -511,7 +511,7 @@ The named collection of arrays in a plan that holds values a mechanism computed.
 
 The World Input-Output Database, 2016 release: input-output tables of 43 economies and the rest of the world, 2000 to 2014.
 
-`load_wiod` reads one year of it. See [Real input-output data](Tutorial-Real-Input-Output-Data).
+`load_wiod` reads one year of it. See [Real input-output data](Tutorial-Real-Input-Output-Data) and [Loading WIOD](Tutorial-Loading-WIOD).
 
 ## Software and the terminal
 
@@ -577,7 +577,7 @@ The terminal is always "in" one folder, shown in the prompt.
 
 A named piece of code that takes arguments and returns a value.
 
-You define one with `def name(arguments):` and its indented body; `return` hands the value back. `print(...)` and `load_dep1ex(...)` are functions too. See [Several periods](Tutorial-Several-Periods#writing-your-own-evolution-rule).
+You define one with `def name(arguments):` and its indented body; `return` hands the value back. `print(...)` and `load_dep1ex(...)` are functions too. See [Several periods](Tutorial-Your-Own-Evolution-Rule#writing-your-own-evolution-rule).
 
 ### git
 

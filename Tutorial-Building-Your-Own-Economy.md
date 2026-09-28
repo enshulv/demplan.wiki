@@ -1,56 +1,42 @@
 # Tutorial: Building your own economy
 
-This page shows how to describe an economy of your own to demplan. Each step saves one script in
-the `my-research` folder:
+This page shows how to describe an economy of your own to demplan: you type it in by hand, read it
+back, and build the arrays with a loop when there are more units. The next two pages attach labels
+and read an economy from a spreadsheet, then change one that exists.
+
+## What you will learn
+
+- Type an economy into a script, field by field, and read every unit back to check it.
+- Name the three rules about numbers that `Economy` enforces most often: `int64` row numbers,
+  decimal points for other numbers, one entry per row.
+- Build the six input and output arrays with a loop from units written as on paper.
+- Recognise the one mistake no check catches, and avoid it.
+
+Each step saves one script in the `my-research` folder:
 
 | Section | What you do | You save |
 |---|---|---|
 | [Typing it in](#typing-it-in) | Type a three-commodity economy by hand and print it | `my_economy.py`, `check_economy.py` |
-| [Labels in `extra`](#labels-in-extra) | Attach names to its rows | |
-| [Reading it from a spreadsheet](#reading-it-from-a-spreadsheet) | Read the same economy from CSV files | four CSV files, `economy_from_csv.py` |
-| [A unit with two outputs](#a-unit-with-two-outputs) | Give a producing unit two outputs | `joint_products.py` |
-| [Next year's economy](#next-years-economy) | Derive next year's economy from this year's | `next_year.py` |
-| [Validation errors and their fixes](#validation-errors-and-their-fixes) | Read an error message and fix the field it names | `broken_economy.py` |
+| [Reading the economy back](#reading-the-economy-back) | Follow `check_economy.py` line by line | |
+| [More units, built with a loop](#more-units-built-with-a-loop) | Write units as on paper and let a loop build the six fields | `flat_arrays.py` |
+| [The mistake no check catches](#the-mistake-no-check-catches) | See what happens when one unit's inputs are not kept together | `mixed_up.py` |
 
-**Before this page:** [Tutorial: Real input-output data](Tutorial-Real-Input-Output-Data).
+**Before this page:** [Tutorial: The observed plan](Tutorial-The-Observed-Plan).
 
 ## Before you begin
 
 Open a terminal in the `my-research` folder with the environment active, as in
-[Each time you come back](Tutorial-Installing#each-time-you-come-back).
+[Each time you come back](Tutorial-Installing-Demplan#each-time-you-come-back).
 
 - Save each script below in the `my-research` folder and run it with `python <name>.py`.
-- Keep the file `my_economy.py`. The next three pages reuse the economy you build here.
+- Keep the file `my_economy.py`. The rest of the tutorial reuses the economy you build here.
 
-## The economy on paper
-
-The example economy has three commodities, two producing units and two consumer units:
-
-| Commodity | Number | Endowment |
-|---|---|---|
-| grain | 0 | 0 |
-| steel | 1 | 0 |
-| labour | 2 | 1000 |
-
-The [endowment](Glossary#endowment) is what is available this period without being produced.
-Here only labour has one: 1,000 hours, say. Grain and steel have to be produced.
-
-| Producing unit | Number | Makes | Uses, per unit of its output |
-|---|---|---|---|
-| farm | 0 | grain | 0.1 grain, 0.2 steel, 0.5 labour |
-| steelworks | 1 | steel | 0.1 steel, 0.8 labour |
-
-Both units have [Leontief technology](Glossary#leontief-technology): fixed input coefficients, no
-substitution between inputs. A unit uses each input in proportion to its output:
-
-```math
-\text{input used} = \text{input coefficient} \times \text{output}
-```
-
-A farm that makes 100 tonnes of grain uses 10 tonnes of grain, 20 of steel and 50 hours of labour.
-
-The two consumer units are called north and south. This economy says nothing about what they
-want: that is a question for the procedure you write on the next page.
+As a reminder, the economy of this page is the one of
+[How an economy is stored](Tutorial-How-An-Economy-Is-Stored#the-economy-on-paper): commodities 0 grain, 1 steel and 2 labour,
+with 1,000 hours of labour as the only endowment; producing unit 0, the farm, uses 0.1 grain, 0.2
+steel and 0.5 labour per tonne of grain; unit 1, the steelworks, uses 0.1 steel and 0.8 labour per
+tonne of steel; consumer units 0 north and 1 south. That page also works out, on paper, the six
+input and output arrays you type in below.
 
 ## Typing it in
 
@@ -69,28 +55,16 @@ describes every field in full.
 | `unit_id` | 0, 1, … : the row number of each producing unit | `[0, 1]` |
 | `technology_kind` | One text label per unit, naming its technology | `["leontief", "leontief"]` |
 | `technology_scale` | One number per unit; Leontief does not read it | `[1, 1]` |
-| `input_commodity`, `input_coefficient` | Every input of every unit, one after the other | see below |
-| `input_offsets` | Where each unit's inputs start and end in those two arrays | see below |
-| `output_commodity`, `output_coefficient`, `output_offsets` | The same for outputs | see below |
+| `input_commodity` | Which commodity each input entry is | `[0, 1, 2, 1, 2]` |
+| `input_coefficient` | How much of it, per unit of output | `[0.1, 0.2, 0.5, 0.1, 0.8]` |
+| `input_offsets` | Where each unit's input entries start | `[0, 3, 5]` |
+| `output_commodity` | Which commodity each output entry is | `[0, 1]` |
+| `output_coefficient` | How much of it, per unit of activity | `[1.0, 1.0]` |
+| `output_offsets` | Where each unit's output entries start | `[0, 1, 2]` |
 | `consumer_id` | 0, 1, … : the row number of each consumer unit | `[0, 1]` |
 
-**The flat input arrays.** Units have different numbers of inputs. demplan therefore lists all
-inputs of all units in one long array, unit after unit, and records where each unit's part starts:
-
-| Position | 0 | 1 | 2 | 3 | 4 |
-|---|---|---|---|---|---|
-| `input_commodity` | 0 (grain) | 1 (steel) | 2 (labour) | 1 (steel) | 2 (labour) |
-| `input_coefficient` | 0.1 | 0.2 | 0.5 | 0.1 | 0.8 |
-| belongs to | farm | farm | farm | steelworks | steelworks |
-
-`input_offsets` is `[0, 3, 5]`: the farm owns positions 0 up to 3, not including 3; the steelworks
-owns 3 up to 5. An offsets array always:
-
-- starts at 0;
-- has one more entry than there are units;
-- ends at the number of inputs.
-
-Outputs are stored the same way. With one output per unit, `output_offsets` is `[0, 1, 2]`.
+The six input and output fields are the arrays worked out in
+[How inputs and outputs are stored](Tutorial-How-An-Economy-Is-Stored#how-inputs-and-outputs-are-stored).
 
 Save this as `my_economy.py`:
 
@@ -165,347 +139,476 @@ farm uses {'grain': 0.1, 'steel': 0.2, 'labour': 0.5}
 steelworks uses {'steel': 0.1, 'labour': 0.8}
 ```
 
-`from my_economy import economy` ([import](Glossary#import)) runs `my_economy.py` and takes the
-`economy` it built. This works because both files are in the same folder.
+If your output matches, the economy holds what the tables on paper say. The next section explains
+how the script got there.
 
-`economy.inputs_of(unit)` returns the part of the flat input arrays that belongs to one unit.
+## Reading the economy back
 
-## Labels in `extra`
+`check_economy.py` does two things: it prints how many rows each table has, and it prints each
+producing unit's inputs by name. This section goes through it line by line. The values shown are
+what each line produces for this economy.
 
-`commodity_extra`, `unit_extra` and `consumer_extra` are the [extra bags](Glossary#extra-bag):
-named arrays, one entry per row of their table, for anything the fixed columns have no place for.
+### Line 1: getting the economy
 
-Here they hold names. They can also hold numbers: a region per unit, an emission factor per
-commodity, a utility exponent per consumer unit.
+```python
+from my_economy import economy
+```
 
-The library reads no key of these bags. A prefab or your own procedure reads the keys it knows.
+This line runs the file `my_economy.py` and takes from it the variable `economy`, the `Economy` that
+file built. `my_economy` is the file name without `.py`. This is called an
+[import](Glossary#import). It works because both files are in the same folder, `my-research`.
+
+### Line 2: the commodity names
+
+```python
+names = economy.commodity_extra["name"].tolist()
+```
+
+In `my_economy.py` you gave the commodities names with
+`commodity_extra={"name": ["grain", "steel", "labour"]}`. `economy.commodity_extra["name"]` fetches
+that entry back. The economy stores it as a numpy array, and `.tolist()` turns it into an ordinary
+Python list:
+
+| Expression | Value |
+|---|---|
+| `economy.commodity_extra["name"]` | `array(['grain', 'steel', 'labour'], dtype='<U6')` |
+| `economy.commodity_extra["name"].tolist()` | `['grain', 'steel', 'labour']` |
+
+So `names[0]` is `'grain'`, `names[1]` is `'steel'` and `names[2]` is `'labour'`: the list turns a
+commodity number into its name.
+
+### Lines 3 to 5: counting rows
+
+```python
+print("commodities:", economy.n_commodities, names)
+print("producing units:", economy.n_units, economy.unit_extra["name"].tolist())
+print("consumer units:", economy.n_consumers, economy.consumer_extra["name"].tolist())
+```
+
+`economy.n_commodities`, `economy.n_units` and `economy.n_consumers` are the number of rows in the
+commodity table, the producing-unit table and the consumer table: 3, 2 and 2. The unit and consumer
+names come from `unit_extra` and `consumer_extra` the same way the commodity names did. These three
+lines print the first three lines of the output.
+
+### The loop: one pass per producing unit
+
+```python
+for unit in range(economy.n_units):
+    window = economy.inputs_of(unit)
+    inputs = [names[c] for c in economy.input_commodity[window]]
+    amounts = economy.input_coefficient[window].tolist()
+    print(economy.unit_extra["name"][unit], "uses", dict(zip(inputs, amounts)))
+```
+
+`range(economy.n_units)` is `range(2)`: the numbers 0 and 1. The four indented lines run once with
+`unit` equal to 0, then once with `unit` equal to 1.
+
+Each pass does what the end of
+[How inputs and outputs are stored](Tutorial-How-An-Economy-Is-Stored#how-inputs-and-outputs-are-stored) did by hand: it reads two
+neighbouring offsets, cuts that unit's entries out of the input arrays, and turns commodity numbers
+into names. Here is every value of the first pass, with `unit` equal to 0, the farm:
+
+| Line | Value when `unit` is 0 | What happened |
+|---|---|---|
+| `window = economy.inputs_of(unit)` | `slice(0, 3, None)` | `input_offsets[0]` is 0 and `input_offsets[1]` is 3, so the farm owns entries 0 up to, but not including, 3 |
+| `economy.input_commodity[window]` | `array([0, 1, 2])` | Entries 0, 1 and 2 of `input_commodity` |
+| `inputs = [names[c] for c in ...]` | `['grain', 'steel', 'labour']` | Each commodity number `c` replaced by `names[c]` |
+| `amounts = economy.input_coefficient[window].tolist()` | `[0.1, 0.2, 0.5]` | Entries 0, 1 and 2 of `input_coefficient` |
+| `zip(inputs, amounts)` | `('grain', 0.1)`, `('steel', 0.2)`, `('labour', 0.5)` | The first name paired with the first amount, and so on |
+| `dict(zip(inputs, amounts))` | `{'grain': 0.1, 'steel': 0.2, 'labour': 0.5}` | The pairs as a dictionary, name → amount |
+
+The `print` line writes `farm uses {'grain': 0.1, 'steel': 0.2, 'labour': 0.5}`.
+
+The second pass, with `unit` equal to 1, the steelworks:
+
+| Line | Value when `unit` is 1 |
+|---|---|
+| `window` | `slice(3, 5, None)`: entries 3 and 4 |
+| `economy.input_commodity[window]` | `array([1, 2])` |
+| `inputs` | `['steel', 'labour']` |
+| `amounts` | `[0.1, 0.8]` |
+| `dict(zip(inputs, amounts))` | `{'steel': 0.1, 'labour': 0.8}` |
+
+It prints `steelworks uses {'steel': 0.1, 'labour': 0.8}`.
 
 <details>
-<summary>Why the library reads no key: keeping theory out of the data model</summary>
+<summary>The Python in the loop, one piece at a time</summary>
 
-That keeps theory out of the data model. Whether a commodity is a public good, or which units form
-a sector, is a statement of some theory. So it lives in a bag under a name the theory's code owns.
+- **`slice(0, 3, None)`** is how Python writes "from 0 up to, but not including, 3". `inputs_of`
+  returns it so you can put it between square brackets: `economy.input_commodity[window]` means the
+  same as `economy.input_commodity[0:3]`. The `None` is a step size you do not need.
+- **`[names[c] for c in economy.input_commodity[window]]`** is a list comprehension. Read it from
+  the middle: for each `c` in the farm's commodity numbers (0, then 1, then 2), compute `names[c]`,
+  and collect the results in a list.
+- **`zip(a, b)`** walks along two lists at once and pairs their items: the first with the first, the
+  second with the second.
+- **`dict(...)`** turns a sequence of pairs into a dictionary: a collection where each value is
+  looked up by a key, here each amount by a commodity name.
+- **`economy.unit_extra["name"][unit]`** is the unit's name: the list of unit names, entry `unit`.
 
 </details>
 
-A text column may be a Python list of strings, as above; demplan stores it as a numpy text array.
-That is why `check_economy.py` calls `.tolist()` before printing.
 
-## Reading it from a spreadsheet
+## More units, built with a loop
 
-For more than a handful of rows, keep the data in a spreadsheet and save it as CSV files
-("comma-separated values"). Each table gets its own file. In Excel, choose **File → Save As** and
-the file type CSV UTF-8.
+Typing the six arrays by hand is fine for two units. With more units, it is where mistakes happen.
+The safer way is to write each unit the way you would on paper, as a list of what it uses and what
+it makes, and let a short loop build the arrays.
 
-Create these four files in the `my-research` folder, with exactly this content. You can type them
-in a text editor or in a spreadsheet.
+This section uses a larger example, so that the offsets no longer just count 0, 1, 2. It adds two
+commodities and one unit to the economy of this page, and gives the farm a second output, straw. A
+unit that makes two commodities at once has [joint products](Glossary#joint-product);
+[A unit with two outputs](Tutorial-Changing-An-Economy#a-unit-with-two-outputs) says more about them.
 
-`commodities.csv`:
+- Commodities: 0 grain, 1 steel, 2 labour, 3 straw, 4 rope.
 
-```text
-name,endowment
-grain,0
-steel,0
-labour,1000
-```
+| Unit | Uses, per unit of activity | Makes, per unit of activity |
+|---|---|---|
+| 0 farm | 0.1 grain, 0.2 steel, 0.5 labour | 1 grain, 0.5 straw |
+| 1 steelworks | 0.1 steel, 0.8 labour | 1 steel |
+| 2 rope works | 1.5 straw, 0.3 labour | 1 rope |
 
-`units.csv`:
-
-```text
-name,output,technology
-farm,grain,leontief
-steelworks,steel,leontief
-```
-
-`inputs.csv`, one row per input of a unit:
+Before running anything, here are the six arrays this economy needs, worked out with the three
+steps of [How inputs and outputs are stored](Tutorial-How-An-Economy-Is-Stored#how-inputs-and-outputs-are-stored):
 
 ```text
-unit,commodity,coefficient
-farm,grain,0.1
-farm,steel,0.2
-farm,labour,0.5
-steelworks,steel,0.1
-steelworks,labour,0.8
+input entry         0     1     2     3     4     5     6
+input_commodity     0     1     2     1     2     3     2
+input_coefficient   0.1   0.2   0.5   0.1   0.8   1.5   0.3
+                    └─── unit 0 ────┘ └ unit 1 ─┘ └ unit 2 ─┘
+input_offsets       0                 3           5           7
+
+output entry        0     1     2     3
+output_commodity    0     3     1     4
+output_coefficient  1.0   0.5   1.0   1.0
+                    └ unit 0 ─┘ └ 1 ┘ └ 2 ┘
+output_offsets      0           2     3     4
 ```
 
-`consumers.csv`:
+- The input counts are 3, 2 and 2, so `input_offsets` is `[0, 3, 5, 7]`.
+- The output counts are 2, 1 and 1, so `output_offsets` is `[0, 2, 3, 4]`.
 
-```text
-name
-north
-south
-```
-
-The script below reads the four files with Python's own `csv` module, turns names into row
-numbers, sorts the inputs by unit and computes the offsets. Save it as `economy_from_csv.py`:
+Save this as `flat_arrays.py`. It writes the units as on paper, builds the six arrays with a loop,
+builds the economy, and then reads each unit back the way `check_economy.py` did:
 
 ```python
-import csv
-
 import numpy as np
-from demplan import Economy, economy_digest
-from my_economy import economy as by_hand
+from demplan import LEONTIEF, Economy
+
+commodities = ["grain", "steel", "labour", "straw", "rope"]
+number = {name: row for row, name in enumerate(commodities)}
+
+# Each producing unit, written the way you would on paper.
+units = [
+    {"name": "farm",
+     "inputs": {"grain": 0.1, "steel": 0.2, "labour": 0.5},
+     "outputs": {"grain": 1.0, "straw": 0.5}},
+    {"name": "steelworks",
+     "inputs": {"steel": 0.1, "labour": 0.8},
+     "outputs": {"steel": 1.0}},
+    {"name": "rope works",
+     "inputs": {"straw": 1.5, "labour": 0.3},
+     "outputs": {"rope": 1.0}},
+]
 
 
-def read(path):
-    """Every row of a CSV file, as a dictionary keyed by the header."""
-    with open(path, newline="", encoding="utf-8-sig") as file:
-        return list(csv.DictReader(file))
+def flatten(side):
+    """The offsets, commodity and coefficient arrays of every unit's inputs or outputs."""
+    offsets, commodity, coefficient = [0], [], []
+    for unit in units:
+        for name, value in unit[side].items():
+            commodity.append(number[name])
+            coefficient.append(value)
+        offsets.append(len(commodity))
+    return (np.array(offsets, dtype=np.int64),
+            np.array(commodity, dtype=np.int64),
+            np.array(coefficient))
 
 
-commodities = read("commodities.csv")
-units = read("units.csv")
-inputs = read("inputs.csv")
-consumers = read("consumers.csv")
+input_offsets, input_commodity, input_coefficient = flatten("inputs")
+output_offsets, output_commodity, output_coefficient = flatten("outputs")
 
-commodity_index = {row["name"]: number for number, row in enumerate(commodities)}
-unit_index = {row["name"]: number for number, row in enumerate(units)}
-
-# The flat input arrays hold each unit's inputs together, units in order.
-inputs.sort(key=lambda row: unit_index[row["unit"]])
-per_unit = np.bincount([unit_index[row["unit"]] for row in inputs], minlength=len(units))
-input_offsets = np.concatenate([[0], np.cumsum(per_unit)]).astype(np.int64)
+print("input_offsets:     ", input_offsets.tolist())
+print("input_commodity:   ", input_commodity.tolist())
+print("input_coefficient: ", input_coefficient.tolist())
+print("output_offsets:    ", output_offsets.tolist())
+print("output_commodity:  ", output_commodity.tolist())
+print("output_coefficient:", output_coefficient.tolist())
 
 economy = Economy(
     period=0,
     commodity_id=np.arange(len(commodities), dtype=np.int64),
-    endowment=np.array([float(row["endowment"]) for row in commodities]),
+    endowment=np.array([0.0, 0.0, 1000.0, 0.0, 0.0]),
     unit_id=np.arange(len(units), dtype=np.int64),
-    technology_kind=[row["technology"] for row in units],
+    technology_kind=[LEONTIEF] * len(units),
     technology_scale=np.ones(len(units)),
     input_offsets=input_offsets,
-    input_commodity=np.array([commodity_index[row["commodity"]] for row in inputs], dtype=np.int64),
-    input_coefficient=np.array([float(row["coefficient"]) for row in inputs]),
-    output_offsets=np.arange(len(units) + 1, dtype=np.int64),
-    output_commodity=np.array([commodity_index[row["output"]] for row in units], dtype=np.int64),
-    output_coefficient=np.ones(len(units)),
-    consumer_id=np.arange(len(consumers), dtype=np.int64),
-    commodity_extra={"name": [row["name"] for row in commodities]},
-    unit_extra={"name": [row["name"] for row in units]},
-    consumer_extra={"name": [row["name"] for row in consumers]},
+    input_commodity=input_commodity,
+    input_coefficient=input_coefficient,
+    output_offsets=output_offsets,
+    output_commodity=output_commodity,
+    output_coefficient=output_coefficient,
+    consumer_id=np.arange(2, dtype=np.int64),
 )
 
-print("commodities:", economy.n_commodities, "| units:", economy.n_units,
-      "| consumer units:", economy.n_consumers)
-print("input offsets:", economy.input_offsets.tolist())
-print("same as the hand-built economy:",
-      economy_digest(economy)["digest"] == economy_digest(by_hand)["digest"])
+# Reading it back: unit i owns the entries from offsets[i] up to, not including, offsets[i + 1].
+print()
+for unit in range(economy.n_units):
+    start, end = economy.input_offsets[unit], economy.input_offsets[unit + 1]
+    uses = {commodities[c]: float(x) for c, x in
+            zip(economy.input_commodity[start:end], economy.input_coefficient[start:end])}
+    print(f"unit {unit}: input entries {list(range(start, end))} -> uses {uses}")
+    start, end = economy.output_offsets[unit], economy.output_offsets[unit + 1]
+    makes = {commodities[c]: float(x) for c, x in
+             zip(economy.output_commodity[start:end], economy.output_coefficient[start:end])}
+    print(f"unit {unit}: output entries {list(range(start, end))} -> makes {makes}")
+
+print()
+print("inputs per unit: ", np.diff(economy.input_offsets).tolist())
+print("outputs per unit:", np.diff(economy.output_offsets).tolist())
+owner = np.repeat(np.arange(economy.n_units), np.diff(economy.input_offsets))
+print("unit of each input entry:", owner.tolist())
 ```
 
 ```sh
-python economy_from_csv.py
+python flat_arrays.py
 ```
 
 ```text
-commodities: 3 | units: 2 | consumer units: 2
-input offsets: [0, 3, 5]
-same as the hand-built economy: True
+input_offsets:      [0, 3, 5, 7]
+input_commodity:    [0, 1, 2, 1, 2, 3, 2]
+input_coefficient:  [0.1, 0.2, 0.5, 0.1, 0.8, 1.5, 0.3]
+output_offsets:     [0, 2, 3, 4]
+output_commodity:   [0, 3, 1, 4]
+output_coefficient: [1.0, 0.5, 1.0, 1.0]
+
+unit 0: input entries [0, 1, 2] -> uses {'grain': 0.1, 'steel': 0.2, 'labour': 0.5}
+unit 0: output entries [0, 1] -> makes {'grain': 1.0, 'straw': 0.5}
+unit 1: input entries [3, 4] -> uses {'steel': 0.1, 'labour': 0.8}
+unit 1: output entries [2] -> makes {'steel': 1.0}
+unit 2: input entries [5, 6] -> uses {'straw': 1.5, 'labour': 0.3}
+unit 2: output entries [3] -> makes {'rope': 1.0}
+
+inputs per unit:  [3, 2, 2]
+outputs per unit: [2, 1, 1]
+unit of each input entry: [0, 0, 0, 1, 1, 2, 2]
 ```
 
-`economy_digest` computes a fingerprint of every column of an economy. Two economies with the same
-fingerprint hold the same numbers and labels, bit for bit. The last line of the output says the
-CSV files and `my_economy.py` describe the same economy.
-[Tutorial: Reproducible results](Tutorial-Reproducible-Results) uses the fingerprint to check that
-someone else's data is yours.
+The first six lines are the arrays the loop built. Compare them with the picture above: they are
+the same.
+
+The middle six lines read each unit back. Unit 0, the farm, owns input entries 0, 1 and 2 and output
+entries 0 and 1, as in the picture.
+
+The last three lines show two tools that are useful with offsets:
+
+- **`np.diff(offsets)`** subtracts each offset from the next one. That gives the number of entries
+  of each unit: 3, 2 and 2 inputs; 2, 1 and 1 outputs. It is Step 3 run backwards.
+- **`np.repeat(...)`** rebuilds the `Unit` column of the table in Step 1, the column demplan does
+  not store: input entries 0, 1 and 2 belong to unit 0, entries 3 and 4 to unit 1, entries 5 and 6
+  to unit 2.
+
+### How `flatten` builds the arrays
+
+`flatten("inputs")` does Steps 1 to 3 in code. It starts with `offsets = [0]` and two empty lists,
+`commodity` and `coefficient`. Then, for each unit in order:
+
+1. it appends each of the unit's inputs to `commodity` and `coefficient`, one input entry at a time;
+2. it appends `len(commodity)`, the number of entries so far, to `offsets`.
+
+After each unit, the lists hold:
+
+| After unit | `commodity` | `offsets` |
+|---|---|---|
+| (start) | `[]` | `[0]` |
+| 0 farm | `[0, 1, 2]` | `[0, 3]` |
+| 1 steelworks | `[0, 1, 2, 1, 2]` | `[0, 3, 5]` |
+| 2 rope works | `[0, 1, 2, 1, 2, 3, 2]` | `[0, 3, 5, 7]` |
+
+Because the loop finishes one unit before it starts the next, each unit's entries always end up
+next to each other. `flatten("outputs")` does the same with the `outputs` of each unit.
+
+To describe your own economy, change the `commodities` list and the `units` list. The rest of the
+script stays as it is.
 
 <details>
-<summary>How <code>economy_from_csv.py</code> works, part by part: read this when you adapt it to your own files</summary>
+<summary>The Python in <code>flat_arrays.py</code>, one piece at a time</summary>
 
-- **`def read(path):`** defines a [function](Glossary#function), as `my_rule.py` did on
-  [Tutorial: Several periods](Tutorial-Several-Periods#writing-your-own-evolution-rule).
-- **`with open(path, ...) as file:`** opens the file under the name `file` for the indented line
-  below it, and closes it again when that line is done.
-- **`csv.DictReader(file)`** reads one row at a time as a dictionary, a collection of values looked
-  up by name: `row["name"]` is the row's entry in the column `name`. `list(...)` collects all rows
-  into one list.
-- **`encoding="utf-8-sig"`** reads files saved by Excel as "CSV UTF-8", which start with an
-  invisible marker, as well as plain files.
-- **`[float(row["endowment"]) for row in commodities]`** is a list comprehension: it builds a list
-  by computing the expression before `for` once for each row. A CSV file holds text, so
-  `float(...)` turns the text `"1000"` into the number 1000.0. The other lines that end in
-  `for row in ...]` work the same way.
-- **`{row["name"]: number for number, row in enumerate(commodities)}`** is a dictionary
-  comprehension. `enumerate` numbers the rows from 0, and the result maps each name to its row
-  number: `{"grain": 0, "steel": 1, "labour": 2}`. The script uses it to turn the names in
-  `inputs.csv` into commodity and unit numbers.
-- **`inputs.sort(key=lambda row: unit_index[row["unit"]])`** sorts the input rows by the number of
-  the unit they belong to. `lambda row: ...` is a function written in one line without a name: it
-  takes a row and returns the value to sort by.
-- **`np.bincount(...)`** counts how often each unit number occurs in the list, so `per_unit` is the
-  number of inputs of each unit: `[3, 2]`. `minlength=len(units)` gives a unit without inputs a
-  count of 0 instead of leaving it out.
-- **`np.cumsum(per_unit)`** adds the counts up as it goes: `[3, 5]`. With a 0 in front, that is
-  `input_offsets`, `[0, 3, 5]`: where each unit's inputs start, and where the last ones end.
-- **`np.arange(n, dtype=np.int64)`** gives $`0, 1, \ldots, n - 1`$: the row numbers.
-- **`output_offsets`** is $`0, 1, \ldots, n_\text{units}`$ because every unit here has exactly one
-  output.
+- **`{"grain": 0.1, "steel": 0.2}`** is a dictionary: each commodity name is a key, and the amount is
+  its value. Python keeps a dictionary's entries in the order you typed them.
+- **`number = {name: row for row, name in enumerate(commodities)}`** maps each commodity name to its
+  number: `{"grain": 0, "steel": 1, "labour": 2, "straw": 3, "rope": 4}`. `enumerate` numbers the
+  items of a list from 0.
+- **`units = [{...}, {...}, {...}]`** is a list of three dictionaries, one per unit. Unit 0 is the
+  first dictionary in the list.
+- **`unit[side].items()`** gives the pairs of one unit's `inputs` (or `outputs`) dictionary:
+  `("grain", 0.1)`, `("steel", 0.2)`, `("labour", 0.5)`. `for name, value in ...` takes them one pair
+  at a time.
+- **`.append(x)`** adds `x` to the end of a list. **`len(x)`** is the number of items in it.
+- **`return (a, b, c)`** hands three values back at once, and
+  `input_offsets, input_commodity, input_coefficient = flatten("inputs")` gives each its own name.
+- **`[LEONTIEF] * len(units)`** is a list with `LEONTIEF` repeated once per unit.
+- **`f"unit {unit}: ..."`** is an f-string: Python replaces each `{...}` with the value inside it.
 
 </details>
 
-> [!NOTE]
-> If you have the `pandas` package installed, `pandas.read_csv` reads the same files into tables,
-> and `.to_numpy()` turns a column into a numpy array. demplan does not need pandas, and nothing on
-> these pages uses it.
+## The mistake no check catches
 
-## A unit with two outputs
+`Economy` checks a great deal when you build it: the lengths of the arrays, the offsets, the types
+of the numbers, that every commodity number exists. It cannot check that each input entry belongs
+to the unit you meant, because that information is only in the order of the entries.
 
-A producing unit may make more than one commodity at once: a farm that makes grain and straw, a
-refinery that makes petrol and diesel. These are [joint products](Glossary#joint-product). The unit
-lists each output as its own [output entry](Glossary#output-entry) in the flat output arrays.
-
-The script below adds straw as commodity 3 and gives the farm two output entries: 1 tonne of grain
-and 0.5 tonnes of straw per unit of activity. `dataclasses.replace` copies the economy and swaps
-the fields you name; the next section explains it.
-
-Save this as `joint_products.py`:
+If one unit's entries are not kept together, the economy is built without any error, and the inputs
+are quietly given to the wrong units. The script below types the five input entries of
+`my_economy.py` in a mixed order: farm grain, farm steel, steelworks steel, farm labour, steelworks
+labour. The offsets are still `[0, 3, 5]`. Save it as `mixed_up.py`:
 
 ```python
-import dataclasses
-
 import numpy as np
-from demplan import MinimizeLabor, reference_solution
-from my_economy import economy
+from demplan import LEONTIEF, Economy
 
-# A fourth commodity, straw, which the farm makes together with its grain.
-with_straw = dataclasses.replace(
-    economy,
-    commodity_id=np.array([0, 1, 2, 3], dtype=np.int64),
-    endowment=np.array([0.0, 0.0, 1000.0, 0.0]),
-    commodity_extra={"name": ["grain", "steel", "labour", "straw"]},
-    # The farm owns output entries 0 and 1, the steelworks entry 2.
-    output_offsets=np.array([0, 2, 3], dtype=np.int64),
-    output_commodity=np.array([0, 3, 1], dtype=np.int64),
-    output_coefficient=np.array([1.0, 0.5, 1.0]),
+# The same five inputs as my_economy.py, but typed in the order they came to mind:
+# farm grain, farm steel, steelworks steel, farm labour, steelworks labour.
+economy = Economy(
+    period=0,
+    commodity_id=np.array([0, 1, 2], dtype=np.int64),
+    endowment=np.array([0.0, 0.0, 1000.0]),
+    unit_id=np.array([0, 1], dtype=np.int64),
+    technology_kind=[LEONTIEF, LEONTIEF],
+    technology_scale=np.array([1.0, 1.0]),
+    input_offsets=np.array([0, 3, 5], dtype=np.int64),
+    input_commodity=np.array([0, 1, 1, 2, 2], dtype=np.int64),
+    input_coefficient=np.array([0.1, 0.2, 0.1, 0.5, 0.8]),
+    output_offsets=np.array([0, 1, 2], dtype=np.int64),
+    output_commodity=np.array([0, 1], dtype=np.int64),
+    output_coefficient=np.array([1.0, 1.0]),
+    consumer_id=np.array([0, 1], dtype=np.int64),
 )
-print("output entries:", with_straw.n_outputs, "for", with_straw.n_units, "units")
 
-objective = MinimizeLabor(
-    targets=np.array([100.0, 0.0, 0.0, 0.0]),
-    counted=np.array([2], dtype=np.int64),
-)
-reference_solution(with_straw, objective)
+names = ["grain", "steel", "labour"]
+for unit, who in enumerate(["farm", "steelworks"]):
+    window = economy.inputs_of(unit)
+    uses = [(names[c], float(x)) for c, x in
+            zip(economy.input_commodity[window], economy.input_coefficient[window])]
+    print(who, "uses", uses)
 ```
 
 ```sh
-python joint_products.py
+python mixed_up.py
 ```
-
-The first line prints, then the script stops with an error. The last line of the output is:
 
 ```text
-output entries: 3 for 2 units
-...
-ValueError: the reference solution needs exactly one output entry per producing unit, but unit 0 has 2; joint products are not supported by the reference solution yet
+farm uses [('grain', 0.1), ('steel', 0.2), ('steel', 0.1)]
+steelworks uses [('labour', 0.5), ('labour', 0.8)]
 ```
 
-The data model accepts joint products, and some tools do not yet:
+The script runs without an error. But the offsets say that the first three entries belong to the
+farm, so the farm now uses steel twice and no labour, and the steelworks uses labour twice and no
+steel. Nothing tells you, and any result computed from this economy is wrong.
 
-- The reference solution, `linearize` and the Leontief and Cobb-Douglas helpers in
-  `demplan.tools` refuse a unit with more than one output and say so.
-- `technology_margins` reads joint products when you give it a technology for them;
-  [Tutorial: Checking your mechanism](Tutorial-Checking-Your-Mechanism) shows how.
+To avoid it:
 
-Two rules for outputs: every unit has at least one output entry, and a unit lists a commodity at
-most once among its outputs.
+- build the arrays with a loop, as `flatten` does, or sort the entries by unit, as
+  `economy_from_csv.py` does in [Reading it from a spreadsheet](Tutorial-Economy-From-A-Spreadsheet#reading-it-from-a-spreadsheet);
+- then read every unit back, as `check_economy.py` does, and compare with your tables on paper.
 
-## Next year's economy
+## Key points
 
-An `Economy` cannot be changed after it is built. That protects your runs: a procedure cannot alter
-the economy another run will use.
+- `Economy(...)` takes every field by name and checks every rule as it builds the economy. A file
+  that runs without an error holds a valid economy.
+- Row numbers, offsets and commodity numbers are `int64` arrays; every other number needs a decimal
+  point.
+- `from my_economy import economy` runs `my_economy.py` and takes the economy it built. Keep that
+  file: later pages import it.
+- A loop over units written as on paper builds the six input and output arrays with each unit's
+  entries together.
+- If one unit's entries are not kept together, the economy is built without an error and the
+  inputs go to the wrong units. Read every unit back.
 
-To get a changed economy, build a new one with `dataclasses.replace(economy, field=new_value, ...)`.
-It copies every field you do not name, puts in the ones you do, and checks the result like any new
-economy.
+## Exercises
 
-Save this as `next_year.py`:
+1. Add a third consumer unit, east, to `my_economy.py`. Which two fields change, and what does
+   `check_economy.py` print on its third line?
+
+<details>
+<summary>Answer</summary>
+
+`consumer_id` gets a third row number and `consumer_extra` a third name:
 
 ```python
-import dataclasses
-
-import numpy as np
-from my_economy import economy
-
-next_year = dataclasses.replace(
-    economy,
-    period=economy.period + 1,
-    endowment=economy.endowment * np.array([1.0, 1.0, 1.02]),
-)
-print("period", economy.period, "endowment", economy.endowment.tolist())
-print("period", next_year.period, "endowment", next_year.endowment.tolist())
+    consumer_id=np.array([0, 1, 2], dtype=np.int64),
 ```
-
-```sh
-python next_year.py
-```
-
-```text
-period 0 endowment [0.0, 0.0, 1000.0]
-period 1 endowment [0.0, 0.0, 1020.0]
-```
-
-Labour grew by 2%; the original economy is unchanged. An evolution rule for
-[Tutorial: Several periods](Tutorial-Several-Periods) is this same call inside a function.
-
-> [!NOTE]
-> `economy.endowment[2] = 1020.0` does not work: the arrays inside an economy are read-only, and
-> numpy raises `ValueError: assignment destination is read-only`. Copy first with
-> `np.array(economy.endowment)`, change the copy, and pass it to `dataclasses.replace`.
-
-## Validation errors and their fixes
-
-When a rule is broken, building the economy stops with a `SchemaError`. Python prints a long
-[traceback](Glossary#traceback); the last line is the one to read.
-
-For example, this script passes integer endowments. Save it as `broken_economy.py`:
 
 ```python
-import dataclasses
-
-import numpy as np
-from my_economy import economy
-
-more_labour = dataclasses.replace(economy, endowment=np.array([0, 0, 1200]))
+    consumer_extra={"name": ["north", "south", "east"]},
 ```
 
-```sh
-python broken_economy.py
-```
+`check_economy.py` then prints:
 
 ```text
-Traceback (most recent call last):
-...
-demplan.economy.SchemaError: endowment: expected dtype float64, got int64
+commodities: 3 ['grain', 'steel', 'labour']
+producing units: 2 ['farm', 'steelworks']
+consumer units: 3 ['north', 'south', 'east']
+farm uses {'grain': 0.1, 'steel': 0.2, 'labour': 0.5}
+steelworks uses {'steel': 0.1, 'labour': 0.8}
 ```
 
-The message starts with the field name, then says what was expected and what was found.
+Change the file back afterwards: the later pages expect two consumer units.
 
-The table lists the messages you are most likely to see. Each was produced by changing one field
-of `my_economy.py`:
+</details>
 
-| Mistake | Message after `SchemaError:` | Fix |
-|---|---|---|
-| A Python list where an array is needed | `input_offsets: expected a numpy array, got list` | Wrap it: `np.array([0, 3, 5], dtype=np.int64)` |
-| Whole numbers of another width, such as `dtype=np.int32` | `unit_id: expected dtype int64, got int32` | Use `dtype=np.int64` |
-| Row numbers written with decimal points | `commodity_id: expected dtype int64, got float64` | `np.array([0, 1, 2], dtype=np.int64)` |
-| Whole numbers where decimals are needed | `endowment: expected dtype float64, got int64` | Write `1000.0`, not `1000` |
-| Row numbers starting at 1 | `commodity_id: must equal the row number, found 1 at row 0` | Number rows from 0 |
-| A column one entry short | `endowment: has 2 rows, expected 3 (one row per commodity)` | One entry per row of the table |
-| An input coefficient missing | `input_coefficient: has 4 rows, expected 5 (one row per unit input)` | `input_commodity` and `input_coefficient` have the same length |
-| Offsets that do not end at the number of inputs | `input_offsets: must end at the input count 5, ends at 4` | The last offset is the length of `input_commodity` |
-| Offsets that do not start at 0 | `input_offsets: must start at 0, starts at 1` | The first offset is 0 |
-| An input naming a commodity that does not exist | `input_commodity: 3 at row 4 is outside the commodity range [0, 3)` | Commodity numbers run from 0 to the number of commodities minus 1 |
-| A unit with no output | `output_offsets: unit 1 owns no output entry, and every producing unit has at least one` | Give every unit an output entry |
-| An output coefficient of 0 | `output_coefficient: entry 1 (unit 1) is 0.0; an output coefficient has to be above zero` | Every output coefficient is above zero; leave out an output the unit does not deliver |
-| A missing number (`nan`) in a coefficient | `input_coefficient: row 2 is not finite` | Fill in the value |
-| An empty technology label | `technology_kind: the label at row 1 is empty` | Every unit needs a label |
-| A label list one short | `commodity_extra['name']: leading dimension is (2,), expected 3 rows (one per commodity)` | One label per row |
-| `period=1.0` | `period: expected an integer, got float` | `period=1` |
+2. In `flat_arrays.py`, give the steelworks a third input, 0.05 grain per tonne of steel. Work out
+   `input_offsets` and the unit of each input entry first, then run the script.
 
-Forgetting a field altogether gives a Python `TypeError` that lists the missing names, for example
-`Economy.__init__() missing 11 required positional arguments: 'endowment', 'unit_id', ...`.
+<details>
+<summary>Answer</summary>
 
-[Reference: Errors](Reference-Errors) lists every message the library can raise.
+The input counts become 3, 3 and 2, so `input_offsets` is `[0, 3, 6, 8]`. Change the steelworks'
+line to `"inputs": {"steel": 0.1, "labour": 0.8, "grain": 0.05},`. The script prints:
+
+```text
+input_offsets:      [0, 3, 6, 8]
+input_commodity:    [0, 1, 2, 1, 2, 0, 3, 2]
+input_coefficient:  [0.1, 0.2, 0.5, 0.1, 0.8, 0.05, 1.5, 0.3]
+output_offsets:     [0, 2, 3, 4]
+output_commodity:   [0, 3, 1, 4]
+output_coefficient: [1.0, 0.5, 1.0, 1.0]
+
+unit 0: input entries [0, 1, 2] -> uses {'grain': 0.1, 'steel': 0.2, 'labour': 0.5}
+unit 0: output entries [0, 1] -> makes {'grain': 1.0, 'straw': 0.5}
+unit 1: input entries [3, 4, 5] -> uses {'steel': 0.1, 'labour': 0.8, 'grain': 0.05}
+unit 1: output entries [2] -> makes {'steel': 1.0}
+unit 2: input entries [6, 7] -> uses {'straw': 1.5, 'labour': 0.3}
+unit 2: output entries [3] -> makes {'rope': 1.0}
+
+inputs per unit:  [3, 3, 2]
+outputs per unit: [2, 1, 1]
+unit of each input entry: [0, 0, 0, 1, 1, 1, 2, 2]
+```
+
+The loop kept the steelworks' three entries together, and the rope works' entries moved up by
+one.
+
+</details>
+
+3. In `my_economy.py` you type `input_offsets=np.array([0, 4, 5], dtype=np.int64)` by mistake.
+   Does `Economy` stop you? What does the farm use?
+
+<details>
+<summary>Answer</summary>
+
+It does not stop you: the offsets start at 0, never go down and end at 5, the number of input
+entries. But the farm now owns entries 0 to 3, so it uses the commodities `[0, 1, 2, 1]`, the
+steelworks' steel included, and the steelworks keeps only its labour. This is the kind of mistake
+[The mistake no check catches](#the-mistake-no-check-catches) describes. A script that builds the
+economy with these offsets and prints the farm's input commodities prints:
+
+```text
+[0, 4, 5] builds; farm inputs: [0, 1, 2, 1]
+```
+
+</details>
 
 ## Next
 
-[Tutorial: Writing your own procedure](Tutorial-Writing-Your-Own-Procedure).
+[Tutorial: An economy from a spreadsheet](Tutorial-Economy-From-A-Spreadsheet).

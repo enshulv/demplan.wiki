@@ -4,7 +4,7 @@ This page lists every public name in demplan, one line each, with a link to the 
 that describes it. Use it to find what a name you met in someone's code does, or to see what
 the library offers before you write something yourself.
 
-Before this page: [Tutorial: Reproducible results](Tutorial-Reproducible-Results).
+Before this page: [Tutorial: Repeating a run](Tutorial-Repeating-A-Run).
 
 ## How the reference is organised
 

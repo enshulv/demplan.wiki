@@ -319,7 +319,7 @@ print(hahnel.real_gdp_growth(first.economy, first.result.plan,
 ```
 
 The book's year-two figure is the first round below 5% in year two;
-[Tutorial: Several periods](Tutorial-Several-Periods) shows how to read it from a trajectory.
+[Tutorial: The two-year experiment](Tutorial-The-Two-Year-Experiment) shows how to read it from a trajectory.
 
 <details>
 <summary>Example: how many units <code>increasing_returns</code> changes</summary>
