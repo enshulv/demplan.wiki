@@ -185,7 +185,7 @@ Open an [issue](https://github.com/enshulv/demplan/issues). If a number from dem
 
 ## Citing
 
-See the README section "How to cite". A DOI will be registered with the first release.
+See the README section "How to cite". Until a DOI is listed there, cite the repository with the version you used.
 
 ## Next
 

@@ -303,7 +303,7 @@ Record these yourself, next to the file, until the library does:
 
 ## How to cite
 
-**demplan.** No DOI exists yet; one will be registered with the first release. Until then, cite the repository. The file `CITATION.cff` in the repository holds the details, and GitHub shows a "Cite this repository" button for it. From that file:
+**demplan.** Releases are being archived on Zenodo, which will give the project a DOI. Until the README lists one, cite the repository. The file `CITATION.cff` in the repository holds the details, and GitHub shows a "Cite this repository" button for it. From that file:
 
 > Mark, E. *demplan: shared research infrastructure for democratic economic planning* (version 0.1.1) [Computer software]. <https://github.com/enshulv/demplan>
 
