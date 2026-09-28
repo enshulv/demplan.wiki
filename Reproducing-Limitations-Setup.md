@@ -138,7 +138,11 @@ has happened to the repository since. A file already on disk is hashed again and
 112 of 112 files match the manifest (4049 MB in all)
 ```
 
-Run the command again at any time; it only downloads what is missing.
+Run the command again at any time; it only downloads what is missing. No script downloads a file
+it already has, so keep `research/data/`: deleting it means downloading the 4 GB again. If you
+make a second copy of the repository, point it at the files of the first with
+`--cache FIRST/research/data/upstream` and `--data-dir FIRST/research/data` instead of
+downloading them again.
 
 **If you already have the dep1ex archives** somewhere else, point the scripts at that folder
 with `--data-dir FOLDER` on every command, or set the environment variable `DEMPLAN_DATA_DIR` to
