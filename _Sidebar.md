@@ -17,6 +17,11 @@
 10. [Checking your mechanism](Tutorial-Checking-Your-Mechanism)
 11. [Reproducible results](Tutorial-Reproducible-Results)
 
+**Mechanisms**
+
+- [Overview](Mechanisms)
+- [Hahnel (2021)](Mechanism-Hahnel-2021)
+
 **Reference**
 
 - [Index](Reference-Index)

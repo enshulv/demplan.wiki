@@ -17,6 +17,7 @@ guides.
 | A researcher who wants a one-page overview first | [For Researchers](For-Researchers) |
 | Looking up what a function, parameter or error message means | [Reference index](Reference-Index) or [Reference: Errors](Reference-Errors) |
 | Unsure what a word means | [Glossary](Glossary) |
+| Looking for the exact model and formulas of a planning mechanism | [Mechanisms](Mechanisms) |
 | A developer who wants to contribute code, data loaders or documentation | [For Contributors](For-Contributors) |
 | Anyone who wants to know how far to trust the results | [Quality Assurance](Quality-Assurance) |
 | Anyone comparing with the published experiments or their implementations | [Limitations of Existing Implementations](Limitations-of-Existing-Implementations) |
@@ -47,6 +48,14 @@ planning mechanism. Follow the pages in order; each one starts where the last on
     technology margins.
 11. [Reproducible results](Tutorial-Reproducible-Results): recording a run, and what to
     publish with a paper.
+
+## Mechanisms
+
+One page per planning mechanism that ships with the library: the participants' models,
+the formulas they solve, the price-adjustment and stopping rules, and the sources.
+
+- [Hahnel (2021)](Mechanism-Hahnel-2021): worker and consumer councils and a facilitation
+  board adjusting indicative prices.
 
 ## Reference
 

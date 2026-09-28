@@ -4,6 +4,8 @@ This page describes `demplan.prefabs.hahnel`, the [prefab](Glossary) that runs t
 participatory planning procedure of Hahnel (2021), *Democratic Economic Planning*, chapter 9:
 the procedure `HahnelBook2021`, its price rule, the councils underneath it, the pieces of the
 book's two-year experiments, the commodity-class helpers and the production function.
+The model and formulas behind the procedure are stated in
+[Mechanism: Hahnel (2021)](Mechanism-Hahnel-2021).
 
 Before this page: [Reference: Loaders](Reference-Loaders).
 
