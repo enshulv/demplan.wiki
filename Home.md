@@ -29,7 +29,7 @@ planning mechanism. Follow the pages in order; each one starts where the last on
 
 1. [Before you start](Tutorial-Before-You-Start): what demplan is and is not, what you need,
    and the words used throughout.
-2. [Installing](Tutorial-Installing): Python, Rust, a virtual environment and the library, on
+2. [Installing](Tutorial-Installing): Python, a virtual environment and the library, on
    Windows, macOS and Linux.
 3. [First run](Tutorial-First-Run): load a published economy, run the Hahnel procedure, read
    the result.
@@ -76,7 +76,7 @@ meaning, what comes back, the errors with their exact messages, and an example t
 
 ## Status
 
-Version 0.1.0, early. What exists:
+Version 0.1.1, early. What exists:
 
 - **Data model.** `Economy` for one period, joint products included, and `Plan` with its
   physical and extension layers.
@@ -108,7 +108,8 @@ What does not exist yet:
 - joint products in the reference solution, `linearize` and the two technology helpers;
 - stable identifiers: rows are numbered, so removing a row renumbers the rest;
 - a second published procedure;
-- prebuilt packages: installing needs a Rust toolchain.
+- prebuilt packages for systems other than 64-bit Windows, macOS and Linux on x86-64 or ARM64:
+  elsewhere, pip compiles demplan during installation, which takes minutes and needs a C linker.
 
 The design documents were first written in Chinese and translated, so wording errors are
 likely. The README keeps the list of

@@ -104,7 +104,7 @@ with open("run.json", encoding="utf-8") as file:
 ```text
 {
   "configuration_version": 1,
-  "core_version": "0.1.0",
+  "core_version": "0.1.1",
   "economy": {
     "algorithm": "sha256-columns-v3",
     "columns": {
@@ -124,7 +124,7 @@ with open("run.json", encoding="utf-8") as file:
     },
     "digest": "4920f6b7f5801094628c598ab1427a426f5bd06ef67b3a5d96de116d964a552e"
   },
-  "library_version": "0.1.0",
+  "library_version": "0.1.1",
   "loader": {
     "built_by_hand": true
   },
@@ -308,7 +308,7 @@ except ConfigurationError as error:
 ```
 
 ```text
-'tolerance': this version of demplan has no such setting and never had one, so the document was written by a newer library than 0.1.0. Upgrade demplan to read it.
+'tolerance': this version of demplan has no such setting and never had one, so the document was written by a newer library than 0.1.1. Upgrade demplan to read it.
 ```
 
 The message says the key is unknown to this version and suggests upgrading, because a newer

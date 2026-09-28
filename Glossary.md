@@ -308,7 +308,7 @@ A collection of ready-made functions that your scripts call. demplan, numpy and 
 
 ### maturin
 
-The tool that compiles demplan's Rust core and installs the result into the virtual environment: `maturin develop --release`.
+The tool that compiles demplan's Rust core and installs the result into the virtual environment: `maturin develop --release`. You need it only when you build demplan from source.
 
 ### Method
 
@@ -340,7 +340,7 @@ The programming language your scripts are written in. demplan needs version 3.10
 
 ### Rust
 
-A programming language that compiles to fast machine code. demplan's core is written in it. You need its compiler once, to build the library; you never write Rust to use demplan.
+A programming language that compiles to fast machine code. demplan's core is written in it. You never write Rust to use demplan, and the ready-built packages on PyPI need no Rust compiler; you need one only to build the library from source.
 
 ### SciPy
 

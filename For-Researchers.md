@@ -15,7 +15,7 @@ The library also avoids building an economic theory into its base layer. Prices,
 | Page | What it covers |
 |---|---|
 | [Before you start](Tutorial-Before-You-Start) | What demplan is and is not, and the ten words used throughout |
-| [Installing](Tutorial-Installing) | Python, Rust, a virtual environment and the build, on Windows, macOS and Linux |
+| [Installing](Tutorial-Installing) | Python, a virtual environment and demplan, on Windows, macOS and Linux |
 | [First run](Tutorial-First-Run) | Loading dep1ex01, running `HahnelBook2021`, the run summary, seed, threshold, round cap, endowment |
 | [Reading a plan](Tutorial-Reading-A-Plan) | Every field of a plan, the accessors, `valuation` and `extra`, absent fields, the difference report |
 | [Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) | The linear-programming benchmark, `linearize`, declarations, the README's labour comparison |
@@ -30,23 +30,19 @@ The [reference index](Reference-Index) lists every public name with its paramete
 
 ## Install
 
-There is no release on PyPI yet, so you build from source. That needs Python 3.10 or newer and a Rust toolchain (<https://rustup.rs>); on Windows, Rust also needs Microsoft's C++ build tools. [Installing](Tutorial-Installing) covers each operating system and the common errors. In short, on macOS and Linux:
+demplan needs Python 3.10 or newer and installs from PyPI. Ready-built packages cover Windows (64-bit), macOS and Linux (x86-64 and ARM64), so no compiler is needed. [Installing](Tutorial-Installing) covers each operating system, the common errors, and building from source on other systems. In short, on macOS and Linux:
 
 ```sh
-git clone https://github.com/enshulv/demplan
 mkdir my-research
 cd my-research
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install maturin numpy scipy
-cd ../demplan
-maturin develop --release
-cd ../my-research
+python -m pip install demplan
 ```
 
-On Windows, in PowerShell, the fourth and fifth lines are `python -m venv .venv` and `.venv\Scripts\Activate.ps1`.
+On Windows, in PowerShell, the third and fourth lines are `python -m venv .venv` and `.venv\Scripts\Activate.ps1`.
 
-This keeps two folders side by side: `demplan` holds the library's source, and `my-research` holds the virtual environment, your scripts and your data. Updating the library (`git pull` and `maturin develop --release` inside `demplan`) then never touches your own files. The tutorial uses the same layout.
+`my-research` holds the virtual environment, your scripts and your data; the tutorial uses the same layout. `python -m pip install --upgrade demplan` updates the library.
 
 Download at least one published economy into `my-research`. Each dep1ex archive is about 56 MB:
 

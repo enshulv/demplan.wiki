@@ -15,7 +15,7 @@ The library gives you four things:
 - **A way to run a mechanism.** You hand the library a [coordination procedure](Glossary#coordination-procedure) and an economy. The library runs it, counts the rounds, times it and reports what the plan leaves over or short.
 - **A benchmark.** The [reference solution](Glossary#reference-solution) computes the best plan under an objective you state, so you can measure how far a mechanism's plan is from it.
 
-The core of the library is written in Rust, a programming language that runs fast. You never write Rust. You only need a Rust compiler once, to build the library on your computer. The [installation page](Tutorial-Installing) walks you through it.
+The core of the library is written in Rust, a programming language that runs fast. You never write Rust, and on Windows, macOS and Linux you do not need a Rust compiler either: the library installs ready-built. The [installation page](Tutorial-Installing) walks you through it.
 
 ## What demplan does not do
 
@@ -27,7 +27,7 @@ The core of the library is written in Rust, a programming language that runs fas
 ## What you need
 
 - **A computer** running Windows 10 or 11, macOS, or Linux, with an internet connection.
-- **About 3 GB of free disk space.** Python, the Rust compiler, the build and one data file together take roughly this much. On Windows, the C++ build tools that Rust needs take several more gigabytes.
+- **About 1 GB of free disk space.** Python, demplan with numpy and SciPy, and one data file together take well under this.
 - **Permission to install software.** On a work computer you may need your IT department. On Linux you need to be able to run `sudo`.
 - **About an hour** for installation and the first three tutorial pages. Most of the installation time is downloads.
 - **One data file.** The tutorial uses `dep1ex01.clj.gz`, about 56 MB. The [first-run page](Tutorial-First-Run) shows how to download it.

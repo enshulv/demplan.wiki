@@ -21,7 +21,6 @@ In rough order of how much duplicated work each would remove from the field:
    the published algorithms of OLIN-EP and I-EPOS, reimplemented from their papers. Those code
    bases are GPL-licensed and demplan is MIT, so the implementation has to be written from the
    paper, not copied or adapted from their code.
-5. **Wheels.** Prebuilt packages on PyPI, so that researchers do not need a Rust toolchain.
 
 Open an issue before starting on any of these, so the design can be agreed first.
 

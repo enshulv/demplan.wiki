@@ -1,6 +1,6 @@
 # Tutorial: Installing
 
-This page installs demplan on your computer, step by step, on Windows, macOS or Linux. At the end you run a two-line script that prints `demplan 0.1.0`, which proves the installation works. Plan for 30 to 60 minutes; most of it is waiting for downloads.
+This page installs demplan on your computer, step by step, on Windows, macOS or Linux. At the end you run a two-line script that prints `demplan 0.1.1`, which proves the installation works. Plan for 15 to 30 minutes; most of it is installing Python.
 
 **Before this page:** [Tutorial: Before you start](Tutorial-Before-You-Start).
 
@@ -9,12 +9,10 @@ This page installs demplan on your computer, step by step, on Windows, macOS or 
 | What | Why |
 |---|---|
 | Python, version 3.10 or newer | The language you write your scripts in |
-| Rust | The compiler that builds the fast core of demplan. You use it once, during installation |
-| git (optional) | The tool that downloads the source code and later updates it. You can download a ZIP file instead |
 | A virtual environment | A private folder of Python [packages](Glossary#package) (installable libraries) for demplan, kept apart from anything else on your computer |
-| demplan, numpy, scipy, maturin | The library, the two numerical libraries it uses, and the build tool that compiles it |
+| demplan | The library. pip, Python's installer, fetches it together with numpy and SciPy, the two numerical libraries it uses |
 
-There is no ready-made download of demplan yet, so you build it from its source code. The steps below do that for you.
+demplan is published on PyPI, the public index of Python packages, as ready-built packages for Windows (64-bit), macOS (Apple silicon and Intel) and Linux (x86-64 and ARM64). On these systems nothing is compiled. On any other system, pip compiles demplan from its source code by itself; see error 3 at the end of this page for what that needs.
 
 Where a step differs by operating system, the page has one section for each. Follow only the section for your system.
 
@@ -68,11 +66,11 @@ The answer is one line that starts with `Python 3.`, followed by the version num
 
 ### Linux
 
-Most Linux systems include Python 3. On Debian and Ubuntu, install it together with the pieces the later steps need (the virtual-environment module, the C compiler Rust uses, curl and git):
+Most Linux systems include Python 3. On Debian and Ubuntu, install it together with the pieces the later steps need (the virtual-environment module, pip and curl):
 
 ```sh
 sudo apt update
-sudo apt install python3 python3-venv python3-pip build-essential curl git
+sudo apt install python3 python3-venv python3-pip curl
 ```
 
 `sudo` asks for your password. The screen shows nothing while you type it; that is normal. Then check:
@@ -83,116 +81,18 @@ python3 --version
 
 The answer is one line that starts with `Python 3.`. The version must be 3.10 or newer. On other distributions, install the same packages with your distribution's package manager.
 
-## Step 3: Install Rust
+## Step 3: Make your work folder and a virtual environment
 
-Rust comes with an installer called rustup. It installs `rustc`, the compiler, which turns Rust source code into a program, and `cargo`, its build tool. At the end of a build, a system program called the linker joins the compiled pieces into one file; Windows and macOS need an extra download for it.
-
-### Windows
-
-Rust on Windows needs Microsoft's C++ build tools, which contain the linker the compiler uses.
-
-1. Go to <https://rustup.rs> and download `rustup-init.exe` (the 64-bit version).
-2. Run it. A console window opens. If the C++ build tools are missing, the installer says so and offers to install them through the Visual Studio installer. Accept, and in the Visual Studio installer keep the preselected **Desktop development with C++** workload (the installer's name for a bundle of components). This download is several gigabytes.
-3. Back in the rustup window, choose the default installation (type `1` and press Enter).
-4. When it says Rust is installed, close PowerShell and open it again.
-
-### macOS
-
-Rust on macOS needs Apple's command-line developer tools, which contain the linker.
+Your terminal starts in your home [folder](Glossary#folder) (`C:\Users\yourname` on Windows, `/Users/yourname` on macOS, `/home/yourname` on Linux). Make a folder called `my-research` there and move into it. On every system:
 
 ```sh
-xcode-select --install
-```
-
-A dialog opens; click **Install** and wait for it to finish. If it says the tools are already installed, go on. Then install Rust:
-
-```sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
-When the installer asks how to proceed, choose the default (press Enter). When it finishes, close Terminal and open it again.
-
-### Linux
-
-You installed the C compiler in step 2. Install Rust:
-
-```sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
-When the installer asks how to proceed, choose the default (press Enter). When it finishes, close the terminal and open it again.
-
-### Check Rust (every system)
-
-```sh
-rustc --version
-cargo --version
-```
-
-```text
-rustc 1.96.0 (ac68faa20 2026-05-25)
-cargo 1.96.0 (30a34c682 2026-05-25)
-```
-
-Your version numbers may differ. If the terminal says it does not know `rustc`, you did not reopen the terminal after installing, or the installation did not finish.
-
-## Two folders
-
-This page makes two [folders](Glossary#folder) next to each other in your home folder:
-
-```text
-demplan/        the library's source code. You never put your own files here.
-my-research/    your scripts, your data and the virtual environment.
-```
-
-Keep them apart. When a new version of demplan comes out, you replace or update the `demplan` folder, and `my-research` stays as it is. Every later page of the tutorial works in `my-research`.
-
-## Step 4: Get the source code
-
-Your terminal starts in your home folder (`C:\Users\yourname` on Windows, `/Users/yourname` on macOS, `/home/yourname` on Linux). The steps below put demplan in a folder called `demplan` inside it.
-
-### With git
-
-On Windows, install git first from <https://git-scm.com/download/win> (accept the defaults), then close and reopen PowerShell. On macOS, git came with the developer tools in step 3. On Linux, you installed it in step 2.
-
-```sh
-git clone https://github.com/enshulv/demplan
-cd demplan
-```
-
-The first command downloads the source code into a new folder `demplan`. The second command, `cd` ("change directory"), moves the terminal into that folder. The prompt now ends in `demplan`.
-
-### Without git
-
-1. Open <https://github.com/enshulv/demplan> in your browser.
-2. Click the green **Code** button, then **Download ZIP**.
-3. Unzip the file. It contains one folder, named `demplan-master`.
-4. Rename that folder to `demplan` and move it into your home folder.
-5. In the terminal, move into it:
-
-```sh
-cd demplan
-```
-
-Without git you cannot update with one command later; you download a new ZIP instead.
-
-### Check
-
-Type `ls` and press Enter. It lists the files in the folder. The list includes `README.md`, `pyproject.toml` and the folders `crates` and `python`. If it does not, you are in the wrong folder: type `cd ~` to go back to your home folder and repeat this step.
-
-## Step 5: Make your work folder and a virtual environment
-
-Go back up to your home folder, make the folder `my-research` there and move into it. On every system:
-
-```sh
-cd ..
 mkdir my-research
 cd my-research
 ```
 
-`cd ..` moves one folder up, `mkdir` ("make directory") creates a folder, and `cd my-research` moves into it. On Windows, `mkdir` prints a short table that describes the new folder; on macOS and Linux it prints nothing. The prompt now ends in `my-research`.
+`mkdir` ("make directory") creates a folder, and `cd` ("change directory") moves the terminal into it. On Windows, `mkdir` prints a short table that describes the new folder; on macOS and Linux it prints nothing. The prompt now ends in `my-research`. Every later page of the tutorial works in this folder: your scripts, your data and the virtual environment all live here.
 
-A [virtual environment](Glossary#virtual-environment) is a folder, here called `.venv`, that holds its own copy of Python and its own packages. Installing demplan into it keeps it apart from other Python software on your computer. You create it inside `my-research`, so it survives when you replace the `demplan` folder.
+A [virtual environment](Glossary#virtual-environment) is a folder, here called `.venv`, that holds its own copy of Python and its own packages. Installing demplan into it keeps it apart from other Python software on your computer.
 
 Windows (PowerShell, inside the `my-research` folder):
 
@@ -212,76 +112,39 @@ source .venv/bin/activate
 
 The first command creates the environment and prints nothing. The second command activates it: from now on, `python` in this terminal means the Python inside `.venv`. The prompt now starts with `(.venv)`. On macOS and Linux, `python` also works from now on, so the rest of the tutorial uses `python` on every system.
 
-## Step 6: Build and install demplan
+## Step 4: Install demplan
 
 With the prompt starting `(.venv)`, run on any system:
 
 ```sh
-python -m pip install maturin numpy scipy
+python -m pip install demplan
 ```
 
-pip downloads the three packages. The last lines look like this; the version numbers may differ:
+pip downloads demplan, numpy and SciPy. The output looks like this (a Windows run with Python 3.13; the version numbers and speeds may differ):
 
 ```text
-Successfully installed maturin-1.15.0 numpy-2.5.3 scipy-1.18.1
+Collecting demplan
+  Downloading demplan-0.1.1-cp310-abi3-win_amd64.whl.metadata (47 kB)
+Collecting numpy>=1.26 (from demplan)
+  Downloading numpy-2.5.3-cp313-cp313-win_amd64.whl.metadata (6.6 kB)
+Collecting scipy>=1.11 (from demplan)
+  Downloading scipy-1.18.1-cp313-cp313-win_amd64.whl.metadata (61 kB)
+Downloading demplan-0.1.1-cp310-abi3-win_amd64.whl (735 kB)
+   ---------------------------------------- 735.1/735.1 kB 1.8 MB/s  0:00:00
+Downloading numpy-2.5.3-cp313-cp313-win_amd64.whl (12.6 MB)
+   ---------------------------------------- 12.6/12.6 MB 1.7 MB/s  0:00:07
+Downloading scipy-1.18.1-cp313-cp313-win_amd64.whl (36.6 MB)
+   ---------------------------------------- 36.6/36.6 MB 1.9 MB/s  0:00:19
+Installing collected packages: numpy, scipy, demplan
+
+Successfully installed demplan-0.1.1 numpy-2.5.3 scipy-1.18.1
 ```
 
-A notice that "a new release of pip is available" is harmless. Now move into the `demplan` folder, build demplan there, and come back:
+The last line, `Successfully installed ... demplan-0.1.1 ...`, is the one that matters. A notice that "a new release of pip is available" may follow; it is harmless. If the output says `Building wheel for demplan` instead of downloading a file that ends in `.whl`, pip is compiling demplan; read error 3 at the end of this page.
 
-```sh
-cd ../demplan
-maturin develop --release
-cd ../my-research
-```
+## Step 5: Check the installation
 
-The environment stays active while you move between folders, so maturin installs demplan into the `.venv` inside `my-research`.
-
-maturin calls the Rust compiler, which downloads the Rust packages demplan depends on and compiles about sixty of them. On the computer these pages were tested on, the build took under a minute; on a new computer, with the downloads, it can take several minutes. The output starts like this (a Windows run; the folder names are shortened to `C:\Users\yourname\...`):
-
-```text
-📦 Including license file `LICENSE`
-🍹 Building a mixed python/rust project
-🐍 Not using a specific python interpreter (automatically generating windows import library)
-🔗 Found pyo3 bindings with abi3-py3.10 support
-📡 Using build options features from pyproject.toml
-Ignoring pytest: markers 'extra == "dev"' don't match your environment
-Ignoring pytest-xdist: markers 'extra == "dev"' don't match your environment
-Ignoring hypothesis: markers 'extra == "dev"' don't match your environment
-Ignoring pyarrow: markers 'extra == "dev"' don't match your environment
-Ignoring psutil: markers 'extra == "dev"' don't match your environment
-Requirement already satisfied: numpy>=1.26 in c:\users\yourname\my-research\.venv\lib\site-packages (2.5.3)
-Requirement already satisfied: scipy>=1.11 in c:\users\yourname\my-research\.venv\lib\site-packages (1.18.1)
-   Compiling target-lexicon v0.13.5
-...
-```
-
-and ends like this:
-
-```text
-...
-   Compiling demplan-core v0.1.0 (C:\Users\yourname\demplan\crates\demplan-core)
-   Compiling pyo3-macros v0.29.2
-   Compiling demplan-py v0.1.0 (C:\Users\yourname\demplan\crates\demplan-py)
-    Finished `release` profile [optimized] target(s) in 25.42s
-📦 Built wheel for abi3 Python ≥ 3.10 to C:\Users\yourname\AppData\Local\Temp\.tmpjxPgR1\demplan-0.1.0-cp310-abi3-win_amd64.whl
-✏️ Setting installed package as editable
-🛠 Installed demplan-0.1.0
-```
-
-Between the two parts, maturin prints one `Compiling` line per Rust package. What the other lines mean:
-
-- **`Ignoring pytest: ... don't match your environment`** and the four lines like it name packages that only people who change demplan's own code need, for its tests. You are not doing that, so pip skips them. These lines are not errors.
-- **`Requirement already satisfied`** says numpy and SciPy are already in the environment, from the `pip install` above.
-- **`Not using a specific python interpreter`** and **import library** are maturin describing how it links the Rust code to Python on Windows. They need nothing from you.
-- A **wheel** is the file format of an installable Python package. **abi3** means one build works with every Python from 3.10 on. **editable** means the environment uses the files in the `demplan` folder instead of a copy of them, which is why that folder has to stay where it is.
-
-The last line, `Installed demplan-0.1.0`, is the one that matters. The paths show your own folders. If the output ends with `maturin failed` or `error:` instead, find the message among the errors at the end of this page.
-
-**Note.** `--release` asks for an optimised build. Without it the build is faster and the library runs several times slower. Always use `--release` unless you are changing the Rust code.
-
-## Step 7: Check the installation
-
-You now write your first [script](Glossary#script): a text file whose name ends in `.py`, holding Python commands. Save it in the `my-research` folder, the folder your terminal is in. Check that the prompt ends in `my-research`; if it ends in `demplan`, type `cd ../my-research` first.
+You now write your first [script](Glossary#script): a text file whose name ends in `.py`, holding Python commands. Save it in the `my-research` folder, the folder your terminal is in. Check that the prompt ends in `my-research`.
 
 Open a new file from the terminal:
 
@@ -303,7 +166,7 @@ python check_install.py
 ```
 
 ```text
-demplan 0.1.0
+demplan 0.1.1
 ```
 
 demplan is installed. If you see `ModuleNotFoundError: No module named 'demplan'`, read the next section.
@@ -339,28 +202,19 @@ A message that starts with `Traceback` is Python's way of reporting an error. Re
 
 ## Updating demplan
 
-Updating changes only the `demplan` folder. Your scripts, your data and the environment in `my-research` stay as they are. Start in `my-research` with the environment active.
-
-If you used git, update the source code, rebuild, and come back:
+Start in `my-research` with the environment active, and run:
 
 ```sh
-cd ../demplan
-git pull
-maturin develop --release
-cd ../my-research
+python -m pip install --upgrade demplan
 ```
 
-If you downloaded a ZIP:
+Your scripts and your data are not touched. A new version can change results, so note which version produced the numbers you report: `demplan.core_version()` prints it, and the run configuration document of [Reproducible results](Tutorial-Reproducible-Results) records it. To install one exact version, for example to rerun an old study, name it:
 
-1. Close every terminal that is in the `demplan` folder.
-2. Delete the `demplan` folder. Do not touch `my-research`.
-3. Download a new ZIP and unzip it into your home folder as in step 4, so that the new `demplan` folder sits where the old one was.
-4. Open a terminal, move into `my-research` and activate the environment, as in [Each time you come back](#each-time-you-come-back).
-5. Rebuild with the three commands of step 6 that start with `cd ../demplan`. You do not need to repeat step 5 or the `pip install` command.
+```sh
+python -m pip install demplan==0.1.1
+```
 
-Between steps 2 and 5, every script stops with `ModuleNotFoundError: No module named 'demplan._core'`: the compiled part of the library was in the folder you deleted. The rebuild puts it back.
-
-## The five most likely errors
+## The four most likely errors
 
 ### 1. `python` is not found, or the Microsoft Store opens
 
@@ -372,7 +226,7 @@ Python was not found; run without arguments to install from the Microsoft Store,
 
 Windows has a shortcut named `python` that points to the Microsoft Store until a real Python is installed. Run the python.org installer again and make sure **Add python.exe to PATH** is ticked. Then close and reopen PowerShell.
 
-On macOS and Linux, a message such as `command not found: python` before step 5 means you should type `python3`. After you activate the environment in step 5, `python` works.
+On macOS and Linux, a message such as `command not found: python` before step 3 means you should type `python3`. After you activate the environment in step 3, `python` works.
 
 ### 2. Windows refuses to activate the environment
 
@@ -386,28 +240,126 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 
 Then run `.venv\Scripts\Activate.ps1` again. This setting allows scripts you created on your own computer, such as the activation script, and keeps blocking unsigned scripts downloaded from the internet.
 
-### 3. `maturin` is not recognised
+### 3. pip compiles demplan, slowly or with a linker error
 
-Windows prints a message that `The term 'maturin' is not recognized` as a command. macOS and Linux print `command not found: maturin` or `maturin: command not found`.
-
-maturin lives inside the virtual environment. Either the environment is not active in this terminal (the prompt does not start with `(.venv)`), or the `pip install` step failed. Activate the environment as in step 5, run the `pip install` command of step 6 again, and read its last lines.
-
-### 4. Rust is not installed
+On a system outside the list at the top of this page, such as Windows on ARM or a Linux distribution built on musl (Alpine), there is no ready-built package, so pip downloads demplan's source code and compiles it. If the Rust compiler is not installed, maturin, the build tool, first downloads a temporary copy of it by itself. The whole build takes several minutes, and `still running...` is normal. A successful build looks like this (lines left out are marked `...`):
 
 ```text
-💥 maturin failed
-  Caused by: rustc, the rust compiler, is not installed or not in PATH. This package requires Rust and Cargo to compile extensions. Install it through the system's package manager or via https://rustup.rs/.
+Collecting demplan
+  Downloading demplan-0.1.1.tar.gz (169 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Installing backend dependencies: started
+  Installing backend dependencies: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): still running...
+  Preparing metadata (pyproject.toml): finished with status 'done'
+...
+Building wheels for collected packages: demplan
+  Building wheel for demplan (pyproject.toml): started
+  Building wheel for demplan (pyproject.toml): finished with status 'done'
+...
+Successfully built demplan
+Installing collected packages: numpy, scipy, demplan
+
+Successfully installed demplan-0.1.1 numpy-2.5.3 scipy-1.18.1
 ```
 
-Install Rust as in step 3. If you installed it already, close the terminal, open a new one, move into `my-research`, activate the environment and run the three build commands of step 6 again (`cd ../demplan`, `maturin develop --release`, `cd ../my-research`). A terminal opened before the installation does not see Rust.
+The downloaded compiler stays in a cache folder of several hundred megabytes (`puccinialin` in your user's application-data folder); you may delete it after the installation.
 
-### 5. The linker is missing
+The build needs one thing pip cannot fetch: the system linker. If it is missing, the output ends with an error that mentions ``linker `link.exe` not found`` on Windows or ``linker `cc` not found`` elsewhere; install it as described in [The linker is missing](#the-linker-is-missing) and run `python -m pip install demplan` again. Either way, you may open an [issue](https://github.com/enshulv/demplan/issues) naming your system, so that a ready-built package for it can be added.
+
+### 4. No version of demplan is found
+
+```text
+ERROR: Ignored the following versions that require a different python version: 0.1.1 Requires-Python >=3.10
+ERROR: Could not find a version that satisfies the requirement demplan (from versions: none)
+ERROR: No matching distribution found for demplan
+```
+
+Your Python is older than 3.10. Check with `python --version` inside the environment. Install a newer Python as in step 2, delete the `.venv` folder in `my-research`, and repeat steps 3 and 4.
+
+If you meet an error that is not on this list, open an [issue](https://github.com/enshulv/demplan/issues) and paste the whole output of the command that failed, together with your operating system and the output of `python --version`.
+
+## Building from source
+
+You need this only if you want to change demplan's own code; on a system with no ready-built package, `pip install demplan` compiles it for you (error 3). Building from source compiles the library's core, which is written in Rust, so you first install the Rust compiler. Rust comes with an installer called rustup. It installs `rustc`, the compiler, which turns Rust source code into a program, and `cargo`, its build tool. At the end of a build, a system program called the linker joins the compiled pieces into one file; Windows and macOS need an extra download for it.
+
+### Install Rust
+
+#### Windows
+
+Rust on Windows needs Microsoft's C++ build tools, which contain the linker the compiler uses.
+
+1. Go to <https://rustup.rs> and download `rustup-init.exe` (the 64-bit version).
+2. Run it. A console window opens. If the C++ build tools are missing, the installer says so and offers to install them through the Visual Studio installer. Accept, and in the Visual Studio installer keep the preselected **Desktop development with C++** workload (the installer's name for a bundle of components). This download is several gigabytes.
+3. Back in the rustup window, choose the default installation (type `1` and press Enter).
+4. When it says Rust is installed, close PowerShell and open it again.
+
+#### macOS
+
+Rust on macOS needs Apple's command-line developer tools, which contain the linker.
+
+```sh
+xcode-select --install
+```
+
+A dialog opens; click **Install** and wait for it to finish. If it says the tools are already installed, go on. Then install Rust:
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+When the installer asks how to proceed, choose the default (press Enter). When it finishes, close Terminal and open it again.
+
+#### Linux
+
+Install the C compiler and git first (`sudo apt install build-essential git` on Debian and Ubuntu), then Rust:
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+When the installer asks how to proceed, choose the default (press Enter). When it finishes, close the terminal and open it again.
+
+#### Check Rust
+
+```sh
+rustc --version
+cargo --version
+```
+
+```text
+rustc 1.96.0 (ac68faa20 2026-05-25)
+cargo 1.96.0 (30a34c682 2026-05-25)
+```
+
+Your version numbers may differ. If the terminal says it does not know `rustc`, you did not reopen the terminal after installing, or the installation did not finish.
+
+### Build demplan
+
+Download the source code next to `my-research` and build it into the environment of `my-research`. With the environment active and the prompt in `my-research`:
+
+```sh
+cd ..
+git clone https://github.com/enshulv/demplan
+cd demplan
+python -m pip install maturin numpy scipy
+maturin develop --release
+cd ../my-research
+```
+
+git is the tool that downloads the source code; on Windows, install it first from <https://git-scm.com/download/win>. `cd ..` moves one folder up. maturin, the build tool, calls the Rust compiler and installs the result into the active environment. The first build downloads and compiles about sixty Rust packages and takes from under a minute to several minutes. It ends with `Installed demplan-0.1.1`. `--release` asks for an optimised build; without it the build is faster and the library runs several times slower.
+
+The environment now uses the files in the `demplan` folder, so keep that folder where it is. To update, run `git pull` and `maturin develop --release` inside it. If you change the library itself, [CONTRIBUTING.md](https://github.com/enshulv/demplan/blob/master/CONTRIBUTING.md) describes the rest of the setup.
+
+### The linker is missing
 
 The build stops after compiling for a while, with an error that says the linker was not found: ``linker `link.exe` not found`` on Windows, or ``linker `cc` not found`` on macOS and Linux.
 
-Rust needs a system linker to finish the build. On Windows, install the Build Tools for Visual Studio from <https://visualstudio.microsoft.com/visual-cpp-build-tools/> with the workload **Desktop development with C++**, then open a new terminal. On macOS, run `xcode-select --install`. On Debian or Ubuntu, run `sudo apt install build-essential`. Then run the three build commands of step 6 again.
-
-If you meet an error that is not on this list, open an [issue](https://github.com/enshulv/demplan/issues) and paste the whole output of the command that failed, together with your operating system and the output of `python --version` and `rustc --version`.
+Rust needs a system linker to finish the build. On Windows, install the Build Tools for Visual Studio from <https://visualstudio.microsoft.com/visual-cpp-build-tools/> with the workload **Desktop development with C++**, then open a new terminal. On macOS, run `xcode-select --install`. On Debian or Ubuntu, run `sudo apt install build-essential`. Then run `maturin develop --release` again.
 
 ## Next
 

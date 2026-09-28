@@ -64,7 +64,7 @@ The script writes `run.json` into the `my-research` folder. Open it in a text ed
 ```text
 {
   "configuration_version": 1,
-  "core_version": "0.1.0",
+  "core_version": "0.1.1",
   "economy": {
     "algorithm": "sha256-columns-v3",
     "columns": {
@@ -75,7 +75,7 @@ The script writes `run.json` into the `my-research` folder. Open it in a text ed
     },
     "digest": "551ebbcac66f67fff42076b20d6b24b3a9681ef21a2b68ef29197fd2f70a253a"
   },
-  "library_version": "0.1.0",
+  "library_version": "0.1.1",
   "loader": {
     "note": "three commodities typed by hand",
     "source": "my_economy.py"
@@ -305,7 +305,7 @@ Record these yourself, next to the file, until the library does:
 
 **demplan.** No DOI exists yet; one will be registered with the first release. Until then, cite the repository. The file `CITATION.cff` in the repository holds the details, and GitHub shows a "Cite this repository" button for it. From that file:
 
-> Mark, E. *demplan: shared research infrastructure for democratic economic planning* (version 0.1.0) [Computer software]. <https://github.com/enshulv/demplan>
+> Mark, E. *demplan: shared research infrastructure for democratic economic planning* (version 0.1.1) [Computer software]. <https://github.com/enshulv/demplan>
 
 Give the version you used; `library_version` in your configuration file has it.
 
