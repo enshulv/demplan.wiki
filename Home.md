@@ -4,10 +4,11 @@ demplan is shared research infrastructure for democratic economic planning: one 
 several planning mechanisms can run on, deterministic seeding, raw outputs, and a centrally
 computed reference solution to compare mechanisms against.
 
-The [README](https://github.com/enshulv/demplan#readme) explains why the library exists and
-what the reproduction of the published participatory planning experiments found. This wiki has
-a tutorial that starts from an empty computer, a reference for every public name, and longer
-guides.
+This wiki has a tutorial that starts from an empty computer, a reference for every public name,
+and longer guides. Pick your starting page from the table below. The
+[README](https://github.com/enshulv/demplan#readme) explains why the library exists and what the
+reproduction of the published participatory planning experiments found. [Status](#status) lists
+what the library can and cannot do yet.
 
 ## Where to start
 
@@ -85,7 +86,10 @@ meaning, what comes back, the errors with their exact messages, and an example t
 
 ## Status
 
-Version 0.1.1, early. What exists:
+Version 0.1.1, early. The two lists below are the full record of what the library has and what
+it does not have yet.
+
+### What exists
 
 - **Data model.** `Economy` for one period, joint products included, and `Plan` with its
   physical and extension layers.
@@ -104,7 +108,7 @@ Version 0.1.1, early. What exists:
 - **Reproducibility tools.** The run configuration document, with a digest of the economy and
   the origin of the procedure.
 
-What does not exist yet:
+### What does not exist yet
 
 - data sources other than dep1ex and WIOD 2016: EXIOBASE, emission accounts, the formats of
   other implementations;
@@ -120,8 +124,8 @@ What does not exist yet:
 - prebuilt packages for systems other than 64-bit Windows, macOS and Linux on x86-64 or ARM64:
   elsewhere, pip compiles demplan during installation, which takes minutes and needs a C linker.
 
-The design documents were first written in Chinese and translated, so wording errors are
-likely. The README keeps the list of
-[limitations](https://github.com/enshulv/demplan#limitations-and-open-work) current.
+> [!NOTE]
+> The design documents were first written in Chinese and translated, so wording errors are
+> likely.
 
 Next: [Tutorial: Before you start](Tutorial-Before-You-Start).

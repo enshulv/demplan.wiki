@@ -20,8 +20,20 @@ Before this page: [Tutorial: Reproducible results](Tutorial-Reproducible-Results
 | [Run configuration](Reference-Run-Configuration) | The JSON record of a run's settings. |
 | [Errors](Reference-Errors) | Every exception and error message. |
 
-Names in the first table below are imported with `from demplan import <name>`. The other
-tables say where each name lives.
+Names under [`demplan`](#demplan) are imported with `from demplan import <name>`. The other
+sections say which module each name lives in.
+
+On this page:
+
+- [`demplan`](#demplan): [data model](#data-model), [running](#running),
+  [reference solution](#reference-solution),
+  [checks, differences and indicators](#checks-differences-and-indicators),
+  [loading data](#loading-data), [recording a run](#recording-a-run),
+  [subpackages](#subpackages)
+- [`demplan.prefabs`](#demplanprefabs)
+- [`demplan.prefabs.hahnel`](#demplanprefabshahnel)
+- [`demplan.tools`](#demplantools)
+- [Other modules](#other-modules)
 
 ## `demplan`
 
@@ -79,6 +91,9 @@ tables say where each name lives.
 | `MaximizeWeightedConsumption` | class | Maximise a weighted sum of final consumption. | [Reference solution](Reference-Reference-Solution#maximizeweightedconsumption) |
 
 ### Checks, differences and indicators
+
+These names are defined in the modules `demplan.technology`, `demplan.differences` and
+`demplan.indicators`. Import them from `demplan`.
 
 | Name | Kind | What it is | Page |
 |---|---|---|---|
@@ -196,9 +211,5 @@ tables say where each name lives.
 | Name | Where | What it is | Page |
 |---|---|---|---|
 | `CUMULATIVE_RESOURCE_USE`, `CONSUMER_UNIT_COUNT`, `CAPITAL_STOCK_NON_NEGATIVITY`, `STOCK_FLOW_IDENTITY` | `demplan.differences` | The four coverage row names, as text constants. | [Checks](Reference-Checks-And-Residuals#period_differences) |
-
-The checks, differences and indicators above are defined in the modules
-`demplan.technology`, `demplan.differences` and `demplan.indicators`. Import them from
-`demplan`.
 
 Next: [Reference: Economy](Reference-Economy).

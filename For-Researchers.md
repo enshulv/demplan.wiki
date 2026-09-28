@@ -1,14 +1,43 @@
 # For researchers
 
-This page is a one-page overview for economists and social scientists who want to run a planning mechanism, write their own, or compare two of them. It says what the library does and leaves to you, and points to the tutorial page that covers each task step by step. If you have not used Python or a terminal before, start with the tutorial instead: [Tutorial: Before you start](Tutorial-Before-You-Start).
+This page is a one-page overview for economists and social scientists who want to run a planning mechanism, write their own, or compare two of them. Each section says what the library does and what it leaves to you, and points to the tutorial page that covers the task step by step. If you have not used Python or a terminal before, start with the tutorial instead: [Tutorial: Before you start](Tutorial-Before-You-Start).
 
 **Before this page:** [Home](Home).
 
+| You want to | Go to |
+|---|---|
+| Know what the library decides and what it leaves to you | [What the library does for you](#what-the-library-does-for-you-and-what-it-leaves-to-you) |
+| Find the tutorial page for a task | [The tutorial](#the-tutorial) |
+| Install demplan and run the published procedure | [Install](#install), [Your first run](#your-first-run) |
+| Know what an economy, a plan and a run report hold | [The two data structures](#the-two-data-structures), [What every run reports](#what-every-run-reports) |
+| Run your own procedure | [Writing your own coordination procedure](#writing-your-own-coordination-procedure) |
+| Run several periods, or real data | [Several periods](#several-periods), [Real input-output data](#real-input-output-data) |
+| Make a run reproducible | [Randomness and reproducibility](#randomness-and-reproducibility) |
+| Compare a plan with the optimum, or check a mechanism | [Comparing with the reference solution](#comparing-with-the-reference-solution), [Checking a mechanism](#checking-a-mechanism) |
+| Know the limits before you publish | [What the library does not promise](#what-the-library-does-not-promise) |
+| Report a problem or cite demplan | [Getting help](#getting-help-and-reporting-a-problem), [Citing](#citing) |
+
 ## What the library does for you, and what it leaves to you
 
-demplan takes responsibility for the process: loading data into a common data model, running the loop, counting rounds, distributing seeds, checking that a run can be repeated, reporting what a plan leaves over or short, and recording what a run was made of. It does not judge your mechanism. Whether your procedure is correct, which quantity a comparison should rest on, and what the results mean are your decisions. The library gives you raw outputs so that you, or a reader of your paper, can recompute any measure you argue about.
+demplan takes responsibility for the process; the decisions about results are yours.
 
-The library also avoids building an economic theory into its base layer. Prices, labour values, behavioural rules, cost measures and even the classes of commodity (private good, public good, labour) belong to a mechanism, not to the data model. Where a tool does carry a theoretical commitment (for example, an objective that counts only labour as a cost), its documentation says so.
+The library does these for you:
+
+- loading data into a common data model;
+- running the loop and counting rounds;
+- distributing seeds and checking that a run can be repeated;
+- reporting what a plan leaves over or short;
+- recording what a run was made of.
+
+It does not judge your mechanism. These are your decisions:
+
+- whether your procedure is correct;
+- which quantity a comparison should rest on;
+- what the results mean.
+
+The library gives you raw outputs so that you, or a reader of your paper, can recompute any measure you argue about.
+
+The library also avoids building an economic theory into its base layer. Prices, labour values, behavioural rules, cost measures and even the classes of commodity (private good, public good, labour) belong to a mechanism, not to the data model. Where a tool does carry a theoretical commitment, its documentation says so. An example is an objective that counts only labour as a cost.
 
 ## The tutorial
 
@@ -18,7 +47,7 @@ The library also avoids building an economic theory into its base layer. Prices,
 | [Installing](Tutorial-Installing) | Python, a virtual environment and demplan, on Windows, macOS and Linux |
 | [First run](Tutorial-First-Run) | Loading dep1ex01, running `HahnelBook2021`, the run summary, seed, threshold, round cap, endowment |
 | [Reading a plan](Tutorial-Reading-A-Plan) | Every field of a plan, the accessors, `valuation` and `extra`, absent fields, the difference report |
-| [Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) | The linear-programming benchmark, `linearize`, declarations, the README's labour comparison |
+| [Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) | The linear-programming benchmark, `linearize`, declarations, a first labour comparison |
 | [Several periods](Tutorial-Several-Periods) | `run_periods`, evolution rules, warm starts, cross-period differences |
 | [Real input-output data](Tutorial-Real-Input-Output-Data) | Loading WIOD 2016 and choosing a labour measure |
 | [Building your own economy](Tutorial-Building-Your-Own-Economy) | An economy typed by hand or read from a spreadsheet |
@@ -30,7 +59,7 @@ The [reference index](Reference-Index) lists every public name with its paramete
 
 ## Install
 
-demplan needs Python 3.10 or newer and installs from PyPI. Ready-built packages cover Windows (64-bit), macOS and Linux (x86-64 and ARM64), so no compiler is needed. [Installing](Tutorial-Installing) covers each operating system, the common errors, and building from source on other systems. In short, on macOS and Linux:
+demplan needs Python 3.10 or newer and installs from PyPI. Ready-built packages cover Windows (64-bit), macOS and Linux (x86-64 and ARM64), so no compiler is needed. On macOS and Linux:
 
 ```sh
 mkdir my-research
@@ -51,6 +80,8 @@ curl -sSL -o dep1ex01.clj.gz https://www.szcz.org/depexperiments/dep1ex01.clj.gz
 ```
 
 In PowerShell, type `curl.exe` instead of `curl`.
+
+[Installing](Tutorial-Installing) covers each operating system, the common errors, and building from source on other systems.
 
 ## Your first run
 
@@ -76,15 +107,41 @@ print(result.summary.rounds, result.summary.converged, result.summary.diverged)
 
 ## The two data structures
 
-**`Economy`** is one period of an economy, held as column tables: commodities (each with an endowment), producing units (each with its inputs, one or more output entries and a technology label such as `"leontief"` or `"cobb_douglas"`), and consumer units. It has no prices and no classes of commodity. A label a loader or a prefab needs goes into a named `extra` collection under a key it owns: the dep1ex loader writes each commodity's class into `commodity_extra["hahnel_kind"]`, and `demplan.prefabs.hahnel` turns those labels into the commodity lists the library's tools take (`hahnel.labor(economy)`, `hahnel.shared_goods(economy)` and others). An `Economy` cannot be changed after it is built. To move to the next period, build a new one with `dataclasses.replace`, which validates it again.
+An `Economy` is one period of an economy, and a `Plan` is one period's plan. [Economy](Reference-Economy) and [Plan](Reference-Plan) describe every column. [`docs/spec.md`](https://github.com/enshulv/demplan/blob/master/docs/spec.md) is the full specification. [Building your own economy](Tutorial-Building-Your-Own-Economy) builds one by hand.
 
-**`Plan`** is one period's plan, in two layers. The physical layer is the allocation: `output` (one quantity per output entry), `input_use`, `consumption` (per consumer unit and commodity), `consumption_commodity` and `shared_use` (what consumer units use in common). The extension layer holds `valuation` (indicative prices, labour values, shadow prices, income, expenditure) and `extra` (any other arrays your mechanism wants to record). A mechanism that has no per-consumer consumption declares that field absent by passing `None`; the library then refuses to treat the missing quantity as zero. `StatedPlan` and `AllocatedPlan` say whether `consumption` is what the consumer units asked for or what they were given.
+**`Economy`** holds one period as column tables:
 
-The README describes every column. [`docs/spec.md`](https://github.com/enshulv/demplan/blob/master/docs/spec.md) is the full specification. [Building your own economy](Tutorial-Building-Your-Own-Economy) builds one by hand.
+- commodities, each with an endowment;
+- producing units, each with its inputs, one or more output entries and a technology label such as `"leontief"` or `"cobb_douglas"`;
+- consumer units.
+
+It has no prices and no classes of commodity. An `Economy` cannot be changed after it is built. To move to the next period, build a new one with `dataclasses.replace`, which validates it again.
+
+<details>
+<summary>Where a label such as a commodity's class goes</summary>
+
+A label a loader or a prefab needs goes into a named `extra` collection under a key it owns. The dep1ex loader writes each commodity's class into `commodity_extra["hahnel_kind"]`, and `demplan.prefabs.hahnel` turns those labels into the commodity lists the library's tools take (`hahnel.labor(economy)`, `hahnel.shared_goods(economy)` and others).
+
+</details>
+
+**`Plan`** is one period's plan, in two layers:
+
+- The physical layer is the allocation: `output` (one quantity per output entry), `input_use`, `consumption` (per consumer unit and commodity), `consumption_commodity` and `shared_use` (what consumer units use in common).
+- The extension layer holds `valuation` (indicative prices, labour values, shadow prices, income, expenditure) and `extra` (any other arrays your mechanism wants to record).
+
+A mechanism that has no per-consumer consumption declares that field absent by passing `None`; the library then refuses to treat the missing quantity as zero. `StatedPlan` and `AllocatedPlan` say whether `consumption` is what the consumer units asked for or what they were given.
 
 ## What every run reports
 
-`run` reads the plan it returns and attaches `result.differences`: supply minus use per commodity, income minus expenditure per consumer unit, and the smallest value and number of negatives in each quantity and price. Every number is signed, and nothing in a report says "passed" or "failed". A number the report cannot form is `None` with a sentence saying why, never zero. Declarations the report needs, such as which `valuation` key holds the prices (`price=`) and which commodities are bads (`bads=`), are arguments you pass. `plan_differences(economy, plan)` computes the same report for any plan, from any source. See [Reading a plan](Tutorial-Reading-A-Plan).
+`run` reads the plan it returns and attaches `result.differences`. The report gives:
+
+- supply minus use per commodity;
+- income minus expenditure per consumer unit;
+- the smallest value and number of negatives in each quantity and price.
+
+Every number is signed, and nothing in a report says "passed" or "failed". A number the report cannot form is `None` with a sentence saying why, never zero.
+
+Declarations the report needs are arguments you pass, such as which `valuation` key holds the prices (`price=`) and which commodities are bads (`bads=`). `plan_differences(economy, plan)` computes the same report for any plan, from any source. See [Reading a plan](Tutorial-Reading-A-Plan).
 
 ## Writing your own coordination procedure
 
@@ -100,19 +157,33 @@ That is the whole interface. You do not have to subclass anything or merge your 
 
 Three ways in, from least to most work:
 
-1. **Change only the price-update rule.** `HahnelBook2021(price_rule=...)` takes a rule that receives the current price, the surplus, the relative imbalance and the state the previous round returned, and returns the next price and the next state. `stateless(f)` in `demplan.prefabs.hahnel` turns a function of the first three into a rule. The README has a worked example.
+1. **Change only the price-update rule.** `HahnelBook2021(price_rule=...)` takes a rule that receives the current price, the surplus, the relative imbalance and the state the previous round returned, and returns the next price and the next state. `stateless(f)` in `demplan.prefabs.hahnel` turns a function of the first three into a rule. [The price rule](Reference-Hahnel#the-price-rule) has a worked example.
 2. **Change the loop but keep the councils.** `CouncilModel` in `demplan.prefabs.hahnel` is the councils' side of the procedure, with `initial_state`, `step`, `converged` and `plan_of` in the shape `iterate` takes. Using it commits you to the theory its docstring states.
 3. **Write `solve` from scratch.** `demplan.tools` has the closed forms of Leontief and Cobb-Douglas technology if they help.
 
-If your procedure iterates to a fixed point, run the loop through `iterate(init, step, converged, max_rounds, plan_of=...)`. The library then counts rounds, applies the cap and stops when a plan goes non-finite, which it cannot do from outside. Rounds are counted as calls to `step`, and convergence is tested after every `step`, never on the starting state. Published round counts depend on this definition, so state it when you report one. See [Writing your own procedure](Tutorial-Writing-Your-Own-Procedure).
+If your procedure iterates to a fixed point, run the loop through `iterate(init, step, converged, max_rounds, plan_of=...)`. The library then counts rounds, applies the cap and stops when a plan goes non-finite, which it cannot do from outside. See [Writing your own procedure](Tutorial-Writing-Your-Own-Procedure).
+
+> [!NOTE]
+> Rounds are counted as calls to `step`, and convergence is tested after every `step`, never on the starting state. Published round counts depend on this definition, so state it when you report one.
 
 ## Several periods
 
-`run_periods(economy, procedure, periods, seed, advance=..., next_procedure=...)` runs a procedure period after period. Without `advance`, every period solves the same economy; with it, your evolution rule builds each period's economy from the previous economy and plan. `next_procedure` builds each period's procedure from the previous plan, which is how a warm start carries prices forward. The Hahnel prefab provides both for the book's two-year experiments (`perturb_exponents` and `WarmStart`). The result carries cross-period differences, including a coverage table of what the data model cannot test. See [Several periods](Tutorial-Several-Periods).
+`run_periods(economy, procedure, periods, seed, advance=..., next_procedure=...)` runs a procedure period after period.
+
+- Without `advance`, every period solves the same economy. With it, your evolution rule builds each period's economy from the previous economy and plan.
+- `next_procedure` builds each period's procedure from the previous plan, which is how a warm start carries prices forward.
+- The Hahnel prefab provides both for the book's two-year experiments (`perturb_exponents` and `WarmStart`).
+- The result carries cross-period differences, including a coverage table of what the data model cannot test.
+
+See [Several periods](Tutorial-Several-Periods).
 
 ## Real input-output data
 
-`load_wiod(path, year, labor=None, sea=None, exchange_rates=None)` reads one year (2000 to 2014) of the World Input-Output Database, 2016 release, into an economy with one Leontief producing unit per product with positive output, plus the year's observed flows as an `AllocatedPlan`. Purchases of a product that no unit produces are not input entries; each unit's total is in `unit_extra["unproduced_input_use"]`, and the loader warns about them. The world input-output table has no labour data; `labor="compensation"` or `labor="hours"` adds labour from the release's socio-economic accounts, and choosing between them, or neither, is your theoretical decision. See [Real input-output data](Tutorial-Real-Input-Output-Data).
+`load_wiod(path, year, labor=None, sea=None, exchange_rates=None)` reads one year (2000 to 2014) of the World Input-Output Database, 2016 release. It returns an economy with one Leontief producing unit per product with positive output, plus the year's observed flows as an `AllocatedPlan`.
+
+The world input-output table has no labour data. `labor="compensation"` or `labor="hours"` adds labour from the release's socio-economic accounts, and choosing between them, or neither, is your theoretical decision.
+
+Purchases of a product that no unit produces are not input entries. Each unit's total is in `unit_extra["unproduced_input_use"]`, and the loader warns about them. See [Real input-output data](Tutorial-Real-Input-Output-Data).
 
 ## Randomness and reproducibility
 
@@ -126,7 +197,9 @@ For the library's own procedures, the configuration records a hash of the source
 
 ## Comparing with the reference solution
 
-The reference solution is a centrally computed optimum on the same `Economy`, under an objective you declare. It is a benchmark, not a claim about what planning should be. It is a linear program, so it needs Leontief technology; for a Cobb-Douglas economy such as dep1ex, `linearize(economy, plan)` first fixes the input ratios a plan chose as Leontief coefficients.
+The reference solution is a centrally computed optimum on the same `Economy`, under an objective you declare. It is a benchmark, not a claim about what planning should be.
+
+It is a linear program, so it needs Leontief technology. For a Cobb-Douglas economy such as dep1ex, `linearize(economy, plan)` first fixes the input ratios a plan chose as Leontief coefficients.
 
 ```python
 from demplan import MinimizeLabor, input_use_on, load_dep1ex, reference_solution, run
@@ -159,17 +232,29 @@ labour, reference solution:  53493.7
 ratio: 1.80
 ```
 
-`counted=` (which commodities are labour), `shared=` (which are used in common) and the floor are your declarations; the library infers none of them from the economy. Two objectives ship with the library: `MinimizeLabor(targets, counted, shared=None)` and `MaximizeWeightedConsumption(weights, split="equal", shared=None)`. Both carry theoretical commitments, which their docstrings state. You can write your own objective; the attributes it has to declare are documented in `demplan.objectives`.
+`counted=` (which commodities are labour), `shared=` (which are used in common) and the floor are your declarations; the library infers none of them from the economy.
 
-**Read this before quoting a comparison.** Linearization turns decreasing returns to scale into constant returns and anchors the benchmark on the plan being compared, so the resulting gap is an upper bound, not an estimate. The reference solution also assumes a closed economy, non-negativity and free disposal, and its result does not yet report any of these assumptions. [Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) works through the case above, including how much a different floor moves the number.
+Two objectives ship with the library:
+
+- `MinimizeLabor(targets, counted, shared=None)`
+- `MaximizeWeightedConsumption(weights, split="equal", shared=None)`
+
+Both carry theoretical commitments, which their docstrings state. You can write your own objective; the attributes it has to declare are documented in `demplan.objectives`.
+
+> [!NOTE]
+> **Read this before quoting a comparison.** Linearization turns decreasing returns to scale into constant returns and anchors the benchmark on the plan being compared, so the resulting gap is an upper bound, not an estimate. The reference solution also assumes a closed economy, non-negativity and free disposal, and its result does not yet report any of these assumptions.
+
+[Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) works through the case above, including how much a different floor moves the number.
 
 ## Checking a mechanism
 
-- `technology_margins(economy, plan, technologies)` gives, for each output entry, what the unit's planned inputs can produce minus what the plan records. The library reads the labels `LEONTIEF` and `COBB_DOUGLAS` by itself; for any other label, including dep1ex's, you pass the technology (`{hahnel.TECHNOLOGY: hahnel.technology()}`), and units without one are listed as missing rather than read under a guessed technology.
-- `check_homogeneity(procedure, economy, seed, rescale, factor)` reruns a procedure on rescaled inputs and reports how far the plan moved: with only the starting prices rescaled, a test of start-independence; with every nominal quantity rescaled, a test of homogeneity of degree zero.
+None of these reports carries a tolerance or a pass/fail field.
+
+- `technology_margins(economy, plan, technologies)` gives, for each output entry, what the unit's planned inputs can produce minus what the plan records. The library reads the labels `LEONTIEF` and `COBB_DOUGLAS` by itself. For any other label, including dep1ex's, you pass the technology (`{hahnel.TECHNOLOGY: hahnel.technology()}`), and units without one are listed as missing rather than read under a guessed technology.
+- `check_homogeneity(procedure, economy, seed, rescale, factor)` reruns a procedure on rescaled inputs and reports how far the plan moved. With only the starting prices rescaled, it is a test of start-independence; with every nominal quantity rescaled, a test of homogeneity of degree zero.
 - `compare_plans(a, b)` gives the largest relative difference per physical field, and `input_use_on(economy, plan, commodities)` totals input use over the commodities you name.
 
-None of these reports carries a tolerance or a pass/fail field. See [Checking your mechanism](Tutorial-Checking-Your-Mechanism).
+See [Checking your mechanism](Tutorial-Checking-Your-Mechanism).
 
 ## What the library does not promise
 

@@ -1,12 +1,20 @@
 # Reference: Run configuration
 
 This page describes the run configuration document: a JSON file that records the settings of
-one run (the economy's content digest, the seed, the procedure and its parameters, the
-library version) so that someone else can repeat the run. It covers `run_configuration`,
-`RunConfiguration` with `to_json` and `from_json`, every key of the file, and the economy
-digest tools `economy_digest` and `compare_economy_digests`.
+one run so that someone else can repeat it. The file holds the economy's content digest, the
+seed, the procedure and its parameters, and the library version.
 
 Before this page: [Reference: Hahnel prefab](Reference-Hahnel).
+
+| Name | What it is |
+|---|---|
+| [`run_configuration`](#run_configuration) | Describes one run as a `RunConfiguration`, without running it |
+| [`RunConfiguration`](#runconfiguration) | The document, with `to_json` and `from_json` |
+| [Every key of the document](#every-key-of-the-document) | What each key of the file holds |
+| [Origin blocks](#origin-blocks) | How a procedure, an evolution rule and a `next_procedure` are recorded |
+| [`economy_digest`](#economy_digest) | The content digest of one economy |
+| [`compare_economy_digests`](#compare_economy_digests) | Compares a recorded digest with the economy you have |
+| [Errors when reading a document](#errors-when-reading-a-document) | What `from_json` says about a key it does not know |
 
 ## How to use this page
 
@@ -64,9 +72,11 @@ result = run(procedure, economy, seed=7)
 ## Settings, not results
 
 The document is an input: whoever wants to repeat a run feeds the file back. It holds no
-plan, no round count and no difference report. Writing one costs a SHA-256 hash of the whole
-economy (about 0.2 seconds for dep1ex01 on the computer this page was checked on), so `run`
-does not write one for you; call `run_configuration` once per setting you report.
+plan, no round count and no difference report.
+
+`run` does not write one for you; call `run_configuration` once per setting you report. Writing
+one costs a SHA-256 hash of the whole economy: about 0.2 seconds for dep1ex01 on the computer
+this page was checked on.
 
 ## `run_configuration`
 
@@ -80,7 +90,7 @@ be passed by name.
 |---|---|---|---|
 | `procedure` | object with `solve` | none | The procedure, described as an origin block (see [Origin blocks](#origin-blocks)). |
 | `economy` | `Economy` | none | The economy, recorded by its content digest. For a run over several periods, the first period's economy. |
-| `seed` | int | none | From 0 to 2**64 − 1. |
+| `seed` | int | none | From $`0`$ to $`2^{64} - 1`$. |
 | `loader` | mapping or `None` | `None` | Your own statement of where the economy came from, such as `{"file": "dep1ex01.clj.gz"}`. Must be JSON-serialisable. `None` records that you stated nothing. |
 | `plan` | a plan or `None` | `None` | Only its `absent_fields` is read, to record which physical fields the mechanism does not fill. |
 | `periods` | int | 1 | The `periods` given to `run_periods`, at least 1. |
@@ -88,10 +98,20 @@ be passed by name.
 | `next_procedure` | function or `None` | `None` | The `next_procedure` given to `run_periods`. Refused when `periods` is 1. |
 
 **Returns** a `RunConfiguration`. **Raises** `ConfigurationError` (a subclass of `ValueError`)
-when the seed or `periods` is out of range, when `advance` or `next_procedure` is given to a
-single-period run, when `loader` is not a JSON-serialisable mapping, when `plan` has no usable
-`absent_fields`, when a parameter holds `NaN` or infinity, or when an economy column cannot be
-digested. The messages are on [Reference: Errors](Reference-Errors#recording-a-run).
+when an argument cannot be recorded. The messages are on
+[Reference: Errors](Reference-Errors#recording-a-run).
+
+<details>
+<summary>When <code>run_configuration</code> raises <code>ConfigurationError</code></summary>
+
+- the seed or `periods` is out of range;
+- `advance` or `next_procedure` is given to a single-period run;
+- `loader` is not a JSON-serialisable mapping;
+- `plan` has no usable `absent_fields`;
+- a parameter holds `NaN` or infinity;
+- an economy column cannot be digested.
+
+</details>
 
 ```python
 configuration = run_configuration(procedure, economy, seed=7,
@@ -100,6 +120,9 @@ configuration.to_json("run.json")
 with open("run.json", encoding="utf-8") as file:
     print(file.read())
 ```
+
+<details>
+<summary>Output: the document <code>run.json</code> in full</summary>
 
 ```text
 {
@@ -150,6 +173,8 @@ with open("run.json", encoding="utf-8") as file:
 }
 ```
 
+</details>
+
 ## `RunConfiguration`
 
 A frozen dataclass whose fields are the keys of the file. Every field has a default, so a
@@ -157,8 +182,23 @@ file written by an older library, which lacks newer keys, still loads.
 
 | Method | Meaning |
 |---|---|
-| `to_json(path)` | Writes the document as UTF-8 JSON, keys sorted, indented by two spaces, with `\n` line endings on every platform. The whole document is prepared before the file is opened, so a failure leaves no half-written file. `NaN` and infinity are refused. A single-period document leaves out `periods`, `advance` and `next_procedure`. |
-| `RunConfiguration.from_json(path)` | Reads a document back. A key the document lacks takes its default. A key this library does not know raises `ConfigurationError`, and so does a `configuration_version` above the one this library writes. |
+| `to_json(path)` | Writes the document as UTF-8 JSON. `NaN` and infinity are refused. |
+| `RunConfiguration.from_json(path)` | Reads a document back. A key the document lacks takes its default; a key this library does not know raises `ConfigurationError`. |
+
+<details>
+<summary>The file layout <code>to_json</code> writes, and what <code>from_json</code> refuses</summary>
+
+`to_json`:
+
+- writes keys sorted, indented by two spaces, with `\n` line endings on every platform;
+- prepares the whole document before the file is opened, so a failure leaves no half-written
+  file;
+- leaves out `periods`, `advance` and `next_procedure` in a single-period document.
+
+`from_json` raises `ConfigurationError` for a key this library does not know, and for a
+`configuration_version` above the one this library writes.
+
+</details>
 
 ```python
 loaded = RunConfiguration.from_json("run.json")
@@ -210,13 +250,21 @@ has one of two forms, decided by where the object's class or function is defined
 | `declared_origin` | Always `null`. The library does not hash your code; your version control is the record of it. |
 | `parameters` | Its parameters, or `null`. |
 
-**Parameters** are recorded when the object is a dataclass instance: one entry per field.
-Numbers, text, `true`/`false` and `null` are written as they are; numpy scalars as the Python
-number they hold; lists and tuples as JSON lists; mappings with text keys as JSON objects.
-Anything else (a function, an object, a numpy array, an `Enum`, a `datetime`, a `set`, a
-mapping with non-text keys) is written as an origin block of its own, whose `parameters` is
-`null` unless it is a dataclass. A numpy array is never written by value. A non-dataclass
-procedure gets `"parameters": null`.
+**Parameters** are recorded when the object is a dataclass instance: one entry per field. A
+non-dataclass procedure gets `"parameters": null`.
+
+<details>
+<summary>How each kind of field value is written</summary>
+
+- Numbers, text, `true`/`false` and `null` are written as they are.
+- numpy scalars are written as the Python number they hold.
+- Lists and tuples become JSON lists; mappings with text keys become JSON objects.
+- Anything else is written as an origin block of its own, whose `parameters` is `null` unless
+  it is a dataclass: a function, an object, a numpy array, an `Enum`, a `datetime`, a `set`, a
+  mapping with non-text keys.
+- A numpy array is never written by value.
+
+</details>
 
 ```python
 library_block = run_configuration(HahnelBook2021(threshold_pct=3.0), economy, seed=0).procedure
@@ -244,10 +292,13 @@ print(json.dumps({key: value for key, value in library_block.items() if key != "
 
 ## Economy digest
 
+The content digest records an economy byte for byte at full precision.
+
+### `economy_digest`
+
 **Signature:** `economy_digest(economy) -> dict`
 
-The content digest of one economy, byte for byte at full precision: the `economy` block of a
-document. It has three keys:
+The content digest of one economy: the `economy` block of a document. It has three keys:
 
 | Key | Meaning |
 |---|---|
@@ -255,13 +306,22 @@ document. It has three keys:
 | `digest` | SHA-256 over the column digests joined in name order. |
 | `columns` | One SHA-256 per column. Every field of the economy is a column, and every key of an `extra` bag is a column named `<bag>.<key>`, such as `commodity_extra.name`. |
 
-A matching digest proves that the arrays are identical and nothing else: not the library
-version, numpy, the platform or the solver. Full precision has a cost: the same economy
-loaded on two platforms can differ in the last digit of a number and report as a different
-economy. The per-column digests say which column moved.
+> [!NOTE]
+> A matching digest proves that the arrays are identical and nothing else: not the library
+> version, numpy, the platform or the solver.
+
+<details>
+<summary>What full precision costs, and which columns are refused</summary>
+
+The same economy loaded on two platforms can differ in the last digit of a number and report
+as a different economy. The per-column digests say which column moved.
 
 A column whose bytes are not its values (a numpy array of Python objects, or one with named
 fields) is refused with `ConfigurationError`.
+
+</details>
+
+### `compare_economy_digests`
 
 **Signature:** `compare_economy_digests(recorded, current) -> EconomyDigestReport`
 
@@ -295,6 +355,9 @@ False ['endowment'] False
 
 ## Errors when reading a document
 
+`from_json` refuses a key it does not know and suggests upgrading, because a newer library is
+the usual cause. If you added the key by hand, remove it.
+
 ```python
 with open("run.json", encoding="utf-8") as file:
     document = json.load(file)
@@ -310,8 +373,5 @@ except ConfigurationError as error:
 ```text
 'tolerance': this version of demplan has no such setting and never had one, so the document was written by a newer library than 0.1.1. Upgrade demplan to read it.
 ```
-
-The message says the key is unknown to this version and suggests upgrading, because a newer
-library is the usual cause. If you added the key by hand, remove it.
 
 Next: [Reference: Errors](Reference-Errors).

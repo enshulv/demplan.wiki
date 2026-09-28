@@ -1,31 +1,57 @@
 # Tutorial: Comparing with the reference solution
 
-This page compares the plan of the iterative procedure with the reference solution, the best plan under an objective you declare. It reproduces the labour comparison in the README step by step: 96,539.3 units of labour for the iterative procedure against 53,493.7 for the reference solution. It also shows why that ratio of 1.80 is an upper bound and not yet a number to quote.
+This page compares the plan of the iterative procedure with the reference solution, the best plan under an objective you declare. It works through one labour comparison step by step: 96,539.3 units of labour for the iterative procedure against 53,493.7 for the reference solution. It also shows why that ratio of 1.80 is an upper bound and not yet a number to quote.
 
 **Before this page:** [Tutorial: Reading a plan](Tutorial-Reading-A-Plan).
 
+| Section | What you do or learn |
+|---|---|
+| [What the reference solution is](#what-the-reference-solution-is) | The linear program, the two objectives that ship, the assumptions built in |
+| [Step 1](#step-1-why-dep1ex-needs-linearize) | See the refusal on dep1ex01, then convert the economy with `linearize` |
+| [Step 2](#step-2-declare-what-you-compare) | Declare what counts as cost, what is shared and what must be delivered |
+| [Step 3](#step-3-run-the-comparison) | Run the comparison and get the ratio of 1.80 |
+| [Step 4](#step-4-look-closer) | Read the reference plan, and see a different floor move the result |
+| [What the comparison does not tell you](#what-the-comparison-does-not-tell-you) | Why 1.80 is an upper bound |
+
 ## Before you begin
 
-Open a terminal in the `my-research` folder with the environment active, as in [Each time you come back](Tutorial-Installing#each-time-you-come-back). `dep1ex01.clj.gz` must be in that folder. Each script on this page runs the procedure and then solves a linear program over 30,000 units; each takes several seconds.
+Open a terminal in the `my-research` folder with the environment active, as in [Each time you come back](Tutorial-Installing#each-time-you-come-back). `dep1ex01.clj.gz` must be in that folder.
+
+Each script on this page runs the procedure and then solves a linear program over 30,000 units. Each takes several seconds.
 
 ## What the reference solution is
 
-The [reference solution](Glossary#reference-solution) is a [linear program](Glossary#linear-program): a problem of choosing numbers to make a total as small (or as large) as possible while a set of linear inequalities holds. A linear inequality compares sums of unknowns multiplied by fixed numbers, such as `2x + 3y <= 10`. demplan solves the program with HiGHS, an open-source solver for linear programs that comes with [SciPy](Glossary#scipy).
+The [reference solution](Glossary#reference-solution) is a [linear program](Glossary#linear-program): a problem of choosing numbers to make a total as small (or as large) as possible while a set of linear inequalities holds. demplan solves the program with HiGHS, an open-source solver for linear programs that comes with [SciPy](Glossary#scipy).
 
-The program has one unknown per producing unit, how many times the unit runs, and one per commodity the objective asks to deliver as final consumption. It has one inequality per commodity:
+A linear inequality compares sums of unknowns multiplied by fixed numbers, such as $`2x + 3y \le 10`$.
 
-```text
-output of c  +  endowment of c  -  input use of c  -  final consumption of c  >=  0
+The program has one unknown per producing unit, how many times the unit runs, and one per commodity the objective asks to deliver as final consumption. It has one inequality per commodity $`c`$:
+
+```math
+\text{output of } c + \text{endowment of } c - \text{input use of } c - \text{final consumption of } c \ \ge\ 0
 ```
 
 It imposes nothing else: no budget, no prices, no behaviour. The [shadow prices](Glossary#shadow-price) come out of the solution; they do not go in.
 
+### Objectives
+
 The library has no default objective, because "best" means nothing until someone says best by what measure. You declare it. Two objectives ship with the library:
 
-- `MinimizeLabor(targets, counted, shared=None)` delivers at least `targets` of final consumption, commodity by commodity, while using as little as possible of the commodities in `counted`. It counts only labour as a cost. That is the position of the labour theory of value, which measures what a good costs by the labour time it takes, and economists still dispute it.
-- `MaximizeWeightedConsumption(weights, split="equal", shared=None)` maximises a weighted sum of final consumption. The weights are a social welfare function, a rule that ranks outcomes for society as a whole: they say how much one unit of each commodity counts. You choose them.
+- `MinimizeLabor(targets, counted, shared=None)` delivers at least `targets` of final consumption, commodity by commodity, while using as little as possible of the commodities in `counted`. It counts only labour as a cost.
+- `MaximizeWeightedConsumption(weights, split="equal", shared=None)` maximises a weighted sum of final consumption. The weights say how much one unit of each commodity counts. You choose them.
 
-In both, `shared` lists the commodities the consumer units use in common. They go into the plan's `shared_use` whole. Every other commodity the objective delivers is divided equally among the consumer units, which is itself a commitment: equal shares, not need or effort.
+In both, `shared` lists the commodities the consumer units use in common. They go into the plan's `shared_use` whole. Every other commodity the objective delivers is divided equally among the consumer units.
+
+<details>
+<summary>The theoretical commitments in each objective</summary>
+
+- Counting only labour as a cost is the position of the labour theory of value, which measures what a good costs by the labour time it takes. Economists still dispute it.
+- The weights of `MaximizeWeightedConsumption` are a social welfare function, a rule that ranks outcomes for society as a whole.
+- Dividing every non-shared commodity equally among the consumer units is itself a commitment: equal shares, not need or effort.
+
+</details>
+
+### Assumptions built into the program
 
 The program also builds in assumptions that the result does not yet report:
 
@@ -37,11 +63,29 @@ The program also builds in assumptions that the result does not yet report:
 | Non-negativity | No unit runs a negative number of times, and final consumption is never negative |
 | Free disposal | The inequality allows a commodity to be left over at the end of the period |
 
-`reference_solution(economy, objective)` returns a `ReferenceResult`: one object that holds three things. `plan` is the optimal plan, an `AllocatedPlan` with the shadow prices in `plan.valuation["shadow_price"]`. `objective_value` is the value the objective reached. `status` is always `"optimal"`. The scripts below store the result under the name `best` and read its parts as `best.plan`, `best.objective_value` and `best.status`. When the program has no optimum, the function raises the error `ReferenceInfeasible` instead of returning.
+### What the function returns
+
+`reference_solution(economy, objective)` returns a `ReferenceResult`: one object that holds three things.
+
+| Attribute | What it holds |
+|---|---|
+| `plan` | The optimal plan, an `AllocatedPlan` with the shadow prices in `plan.valuation["shadow_price"]` |
+| `objective_value` | The value the objective reached |
+| `status` | Always `"optimal"` |
+
+The scripts below store the result under the name `best` and read its parts as `best.plan`, `best.objective_value` and `best.status`. When the program has no optimum, the function raises the error `ReferenceInfeasible` instead of returning.
 
 ## Step 1: Why dep1ex needs `linearize`
 
-The dep1ex units do not have Leontief technology. Their production function is [Cobb-Douglas](Glossary#cobb-douglas-technology) with an effort factor, `Q = a · e^c · x₁^b₁ · x₂^b₂ · ...`, and the linear program cannot read it. Pass dep1ex01 straight to the reference solution and it refuses. Create `reference_needs_leontief.py` to see the refusal:
+The dep1ex units do not have Leontief technology, and the linear program cannot read their technology. Pass dep1ex01 straight to the reference solution and it refuses.
+
+Their production function is [Cobb-Douglas](Glossary#cobb-douglas-technology) with an effort factor:
+
+```math
+Q = a \cdot e^{c} \cdot x_1^{b_1} \cdot x_2^{b_2} \cdots
+```
+
+Create `reference_needs_leontief.py` to see the refusal:
 
 ```python
 from demplan import MinimizeLabor, load_dep1ex, reference_solution, run
@@ -61,11 +105,14 @@ except ValueError as error:
     print("ValueError:", error)
 ```
 
-The script has three parts:
+<details>
+<summary>What each part of the script does</summary>
 
 - The first four lines load dep1ex01 and run the iterative procedure, as on the earlier pages.
 - The next four lines state what the optimum has to achieve: `floor` is how much of each commodity it must deliver, and `MinimizeLabor(...)` asks for that floor with as little labour as possible. [Step 2](#step-2-declare-what-you-compare) and [step 3](#step-3-run-the-comparison) explain these lines one by one. For now, copy them as they are.
 - `try:` calls `reference_solution`, and `except ValueError as error:` catches the error it raises and prints the message, instead of stopping the script.
+
+</details>
 
 ```sh
 python reference_needs_leontief.py
@@ -75,7 +122,9 @@ python reference_needs_leontief.py
 ValueError: reference_solution needs Leontief technology, every unit labelled 'leontief', but unit 0 carries technology_kind 'hahnel_cobb_douglas_effort'; convert the economy with demplan.tools.linearize.linearize first
 ```
 
-`linearize(economy, plan)` does that conversion. It returns a copy of the economy in which every unit has Leontief technology, with the input proportions the plan chose: each input coefficient becomes the unit's input use divided by its output. Create `linearize_unit.py` to see it on unit 0:
+`linearize(economy, plan)` does that conversion. It returns a copy of the economy in which every unit has Leontief technology, with the input proportions the plan chose. Each input coefficient becomes the unit's input use divided by its output.
+
+Create `linearize_unit.py` to see it on unit 0:
 
 ```python
 from demplan import load_dep1ex, run
@@ -102,13 +151,23 @@ after:  leontief [0.16524579 0.15744777 0.18432883 0.17990094 0.17269675]
 input use divided by output: [0.16524579 0.15744777 0.18432883 0.17990094 0.17269675]
 ```
 
-Before, the five numbers are Cobb-Douglas exponents: the powers `b₁ ... b₅` in the formula above. After, they are input coefficients: units of each input per unit of output, equal to the ratios in the plan.
+Before, the five numbers are Cobb-Douglas exponents: the powers $`b_1, \dots, b_5`$ in the formula above. After, they are input coefficients: units of each input per unit of output, equal to the ratios in the plan.
+
+### What linearization changes
 
 This conversion carries three consequences. Keep them in mind for the rest of the page.
 
-1. **It turns decreasing [returns to scale](Glossary#returns-to-scale) into constant returns.** In dep1ex01 the input exponents of each unit sum to between 0.75 and 0.85, so doubling a unit's inputs less than doubles its output. After linearization, doubling the inputs doubles the output. The optimum over the linearized economy can therefore do better than any plan in the real one.
+1. **It turns decreasing [returns to scale](Glossary#returns-to-scale) into constant returns.** The optimum over the linearized economy can therefore do better than any plan in the real one.
 2. **It is anchored on the plan you compare.** The proportions come from the iterative procedure's own plan. A different plan would give a different linearized economy and a different optimum.
-3. **An idle unit becomes free.** A unit that produced nothing gets zero coefficients, so in the linearized economy it produces from nothing, and the program becomes unbounded: it has no finite optimum. No unit is idle in this plan. With another mechanism, drop idle units or give them coefficients of your own first.
+3. **An idle unit becomes free.** It gets zero coefficients, so the program becomes unbounded. No unit is idle in this plan. With another mechanism, drop idle units or give them coefficients of your own first.
+
+<details>
+<summary>Why each consequence follows</summary>
+
+- **Returns to scale.** In dep1ex01 the input exponents of each unit sum to between 0.75 and 0.85, so doubling a unit's inputs less than doubles its output. After linearization, doubling the inputs doubles the output.
+- **Idle units.** A unit that produced nothing gets zero coefficients, so in the linearized economy it produces from nothing. The program then has no finite optimum.
+
+</details>
 
 ## Step 2: Declare what you compare
 
@@ -116,7 +175,7 @@ A comparison needs three declarations, and all three are yours:
 
 - **What counts as cost:** `counted=hahnel.labor(economy)`, the 100 kinds of labour.
 - **What is used in common:** `shared=hahnel.shared_goods(economy)`, the 100 public goods.
-- **What must be delivered:** the floor `targets`, one number per commodity. The README's comparison asks the optimum to deliver, for each private good, the quantity the consumer councils asked for, and for each public good, the quantity the iterative plan produces.
+- **What must be delivered:** the floor `targets`, one number per commodity. This comparison asks the optimum to deliver, for each private good, the quantity the consumer councils asked for, and for each public good, the quantity the iterative plan produces.
 
 `hahnel.labor` and `hahnel.shared_goods` read the dep1ex class labels and return the commodity numbers. The library itself does not know which commodities are labour or public goods; that is why you pass them.
 
@@ -167,7 +226,10 @@ labour, reference solution:  53493.7
 ratio: 1.80
 ```
 
-These are the README's numbers. Under this objective and these declarations, the reference solution delivers the same floor with 55% of the labour.
+Under this objective and these declarations, the reference solution delivers the same floor with 55% of the labour.
+
+> [!NOTE]
+> The 1.80 is an upper bound on the gap, not an estimate of it. [What the comparison does not tell you](#what-the-comparison-does-not-tell-you) lists why.
 
 ## Step 4: Look closer
 
@@ -233,21 +295,58 @@ labour with the stated public-good level as floor: 51922.7
 Line by line:
 
 - **`AllocatedPlan`.** The reference plan's consumption is what the optimum hands out, not what anyone asked for.
-- **29,568 idle units.** With constant returns and fixed proportions, nothing is gained by spreading production over many units, so the optimum runs the units whose proportions need the least labour and closes down the rest: all but 432 of the 30,000 worker councils. This is what a linear program does, and it is one reason not to read the optimum as a plan anyone would adopt.
+- **29,568 idle units.** The optimum runs only 432 of the 30,000 worker councils. This is one reason not to read the optimum as a plan anyone would adopt.
 - **The labour total** of the reference plan equals the objective value.
-- **`compare_plans`** reports, for each field, the largest relative difference between matching entries, `|a − b| / max(|a|, |b|)`. A value of 1.0 means that at least one entry is zero in one plan and not in the other: here, a unit that produces in one plan and is idle in the other. `shared_use` differs by at most 3.7%, the gap between what the plan produces of each public good (the floor) and what the councils stated.
+- **`compare_plans`** reports, for each field, the largest relative difference between matching entries. Here a value of 1.0 means a unit produces in one plan and is idle in the other.
 - **Not compared.** `consumption` of a stated plan and of an allocated plan mean different things, so the library does not subtract one from the other. The reason says so.
-- **Material balance.** The smallest difference, −7.9 × 10⁻¹⁰, is rounding inside the solver, not a shortage. The largest, 1000.0, is an endowment the optimum leaves entirely unused, which free disposal allows. For the same reason a quantity in the reference plan can sit slightly below zero, of the order of 1e-14. If you use the reference plan's quantities as the floor of another objective, clip them first with `np.maximum(quantities, 0.0)`: `MinimizeLabor` refuses a negative floor.
-- **Another floor.** Set the public-good floor to the level the councils stated instead of what the plan produced, and the optimum needs 51,922.7 units of labour; the ratio becomes 1.86. The floor is a declaration, and it moves the result. Report the one you used.
+- **Material balance.** Neither extreme is a shortage: the smallest is solver rounding, the largest an unused endowment.
+- **Another floor.** Set the public-good floor to the level the councils stated, and the optimum needs 51,922.7 units of labour; the ratio becomes 1.86. The floor is a declaration, and it moves the result. Report the one you used.
+
+<details>
+<summary>More on the idle units, the relative differences and the material balance</summary>
+
+**Idle units.** With constant returns and fixed proportions, nothing is gained by spreading production over many units. The optimum runs the units whose proportions need the least labour and closes down the rest: all but 432 of the 30,000 worker councils. This is what a linear program does.
+
+**Relative differences.** `compare_plans` computes, for each field,
+
+```math
+\frac{\lvert a - b\rvert}{\max(\lvert a\rvert, \lvert b\rvert)}
+```
+
+over matching entries and reports the largest. A value of 1.0 means that at least one entry is zero in one plan and not in the other. `shared_use` differs by at most 3.7%, the gap between what the plan produces of each public good (the floor) and what the councils stated.
+
+**Material balance.** The smallest difference, −7.9 × 10⁻¹⁰, is rounding inside the solver, not a shortage. The largest, 1000.0, is an endowment the optimum leaves entirely unused, which free disposal allows.
+
+**Slightly negative quantities.** For the same reason a quantity in the reference plan can sit slightly below zero, of the order of 1e-14. If you use the reference plan's quantities as the floor of another objective, clip them first with `np.maximum(quantities, 0.0)`: `MinimizeLabor` refuses a negative floor.
+
+</details>
 
 ## What the comparison does not tell you
 
+The 1.80 ratio is not yet a finding to quote. Four limits apply:
+
 - **The ratio is an upper bound, not an estimate.** Linearization turns decreasing returns into constant returns, so the optimum is better than any plan the real dep1ex technology allows. The true gap is smaller than 1.80 by an amount this calculation cannot tell you.
 - **The benchmark depends on the plan being compared.** The technology the optimum uses came from the iterative procedure's own input proportions.
-- **The result does not list its assumptions yet.** Leontief technology, constant returns after `linearize`, a closed economy, non-negativity and free disposal are built in, and `ReferenceResult` does not report any of them. Until it does, the README asks that the 1.80 ratio not be quoted as a finding.
+- **The result does not list its assumptions yet.** `ReferenceResult` reports none of the assumptions built into the program. Until it does, do not quote the 1.80 ratio as a finding.
 - **The declarations are yours.** Which commodities count as cost, which are used in common and what the floor is all change the number. The run configuration document does not record them yet, so write them down with any result you report.
 
-When the program has no optimum, `reference_solution` raises `ReferenceInfeasible` with a message that starts `the reference program for minimize_labor has no optimum:` followed by the solver's own explanation. The most common cause on a first attempt is an unbounded program: some commodity can be produced without inputs while the objective rewards it, for example through an idle unit after `linearize`.
+<details>
+<summary>The built-in assumptions, and the declarations that moved the result on this page</summary>
+
+The assumptions built in are Leontief technology, constant returns after `linearize`, a closed economy, non-negativity and free disposal. [Assumptions built into the program](#assumptions-built-into-the-program) explains each.
+
+On this page, changing only the public-good floor moved the ratio from 1.80 to 1.86 ([Step 4](#step-4-look-closer)).
+
+</details>
+
+<details>
+<summary>When <code>reference_solution</code> raises <code>ReferenceInfeasible</code></summary>
+
+When the program has no optimum, `reference_solution` raises `ReferenceInfeasible` with a message that starts `the reference program for minimize_labor has no optimum:` followed by the solver's own explanation.
+
+The most common cause on a first attempt is an unbounded program: some commodity can be produced without inputs while the objective rewards it, for example through an idle unit after `linearize`.
+
+</details>
 
 ## Next
 

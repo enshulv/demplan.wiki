@@ -1,13 +1,27 @@
 # Reference: Hahnel prefab
 
 This page describes `demplan.prefabs.hahnel`, the [prefab](Glossary) that runs the
-participatory planning procedure of Hahnel (2021), *Democratic Economic Planning*, chapter 9:
-the procedure `HahnelBook2021`, its price rule, the councils underneath it, the pieces of the
-book's two-year experiments, the commodity-class helpers and the production function.
+participatory planning procedure of Hahnel (2021), *Democratic Economic Planning*, chapter 9.
 The model and formulas behind the procedure are stated in
 [Mechanism: Hahnel (2021)](Mechanism-Hahnel-2021).
 
 Before this page: [Reference: Loaders](Reference-Loaders).
+
+| Name | What it is |
+|---|---|
+| [`HahnelBook2021`](#hahnelbook2021) | The procedure: the councils and the board, run to the threshold |
+| [What the plan carries](#what-the-plan-carries) | The fields and keys of the `StatedPlan` it returns |
+| [`relative_imbalance`](#relative_imbalance) | Each commodity's imbalance, rebuilt from a plan |
+| [`Book2021Rule`, `book_2021_rule`](#book2021rule-and-book_2021_rule) | The price rule of the program behind the book's tables |
+| [`PriceRule`, `stateless`](#writing-your-own-rule) | The interface for a rule of your own, and a wrapper for a plain function |
+| [`CouncilModel`](#councilmodel) | The councils and the board without the loop |
+| [`perturb_exponents`](#perturb_exponents) | The evolution rule: a random step on every input coefficient and utility exponent |
+| [`WarmStart`](#warmstart) | Starts year two from year one's last prices |
+| [`increasing_returns`](#increasing_returns) | Raises the input coefficients of a random share of the producing units |
+| [`real_gdp_growth`](#real_gdp_growth) | Real GDP growth from year one to year two, as the book reports it |
+| [`scale_starting_price`, `scale_nominal_quantities`](#homogeneity-checks) | Rescalings for `check_homogeneity` |
+| [`PRIVATE_GOOD` … `bads`](#commodity-classes) | The commodity-class labels and the helpers that turn them into index arrays |
+| [`TECHNOLOGY`, `technology`](#production-function) | The production function's label and its technology |
 
 ## How to use this page
 
@@ -25,22 +39,26 @@ from demplan.prefabs import HahnelBook2021, hahnel
 economy = load_dep1ex("dep1ex01.clj.gz")
 ```
 
-A prefab is where a paper's theoretical commitments live: its behavioural equations, its
-parameter values and its convergence rule. Using this one commits you to all of them.
 `HahnelBook2021` is importable from `demplan.prefabs`; everything else on this page from
 `demplan.prefabs.hahnel`.
+
+A prefab is where a paper's theoretical commitments live: its behavioural equations, its
+parameter values and its convergence rule. Using this one commits you to all of them.
 
 ## `HahnelBook2021`
 
 **Signature:** `HahnelBook2021(threshold_pct=5.0, max_rounds=250, initial_price=700.0,
 initial_rule_state=None, record_trajectory=False, price_rule=None)`
 
-The procedure as a [`Procedure`](Reference-Running#the-procedure-interface). Each round every
-worker council proposes output, effort and inputs at the current prices; every consumer
-council states the bundle its entitlement buys at those prices; the facilitation board
-measures each commodity's relative imbalance, `|2(supply − demand) / (supply + demand)|`, and
-hands it to the price rule, which returns the next round's prices. The run stops at the first
-round whose worst imbalance is below the threshold.
+The procedure as a [`Procedure`](Reference-Running#the-procedure-interface). Each round:
+
+- every worker council proposes output, effort and inputs at the current prices;
+- every consumer council states the bundle its entitlement buys at those prices;
+- the facilitation board measures each commodity's relative imbalance,
+  $`\left\lvert \frac{2(\text{supply} - \text{demand})}{\text{supply} + \text{demand}} \right\rvert`$,
+  and hands it to the price rule, which returns the next round's prices.
+
+The run stops at the first round whose worst imbalance is below the threshold.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
@@ -92,21 +110,27 @@ for, not an allocation.
 | `extra["consumer_demand"]` | The consumer councils' demand per commodity as it entered the round's balance. |
 | `extra["price_rule_state"]` | The state the rule returned in the last round. Constant `hahnel.PRICE_RULE_STATE`. |
 
-**Public goods.** A council facing a public good pays the listed price divided by the number
-of consumer councils, and its stated demand counts once for the whole society. The two halves
-cancel: under Cobb-Douglas utility with the whole entitlement spent, this rule changes none of
-the numbers the plan reports.
+<details>
+<summary>Public goods: the price a council pays and why the reported numbers do not change</summary>
+
+A council facing a public good pays the listed price divided by the number of consumer
+councils, and its stated demand counts once for the whole society. The two halves cancel: under
+Cobb-Douglas utility with the whole entitlement spent, this rule changes none of the numbers the
+plan reports.
+
+</details>
 
 ### `relative_imbalance`
 
 **Signature:** `hahnel.relative_imbalance(economy, plan) -> array`
 
-Rebuilds each commodity's relative imbalance from a plan the councils made: supply is
-`total_output` plus the endowment, demand is `total_input_use` plus
-`extra["consumer_demand"]`. It is 0 where supply and demand are both 0, and infinity where
-either is not finite. On a plan from `HahnelBook2021` it equals the imbalance the board
-measured in the last round. Raises `ValueError` when the plan has no
-`extra["consumer_demand"]`.
+Rebuilds each commodity's relative imbalance from a plan the councils made. On a plan from
+`HahnelBook2021` it equals the imbalance the board measured in the last round.
+
+- Supply is `total_output` plus the endowment; demand is `total_input_use` plus
+  `extra["consumer_demand"]`.
+- It is 0 where supply and demand are both 0, and infinity where either is not finite.
+- It raises `ValueError` when the plan has no `extra["consumer_demand"]`.
 
 ## The price rule
 
@@ -114,32 +138,46 @@ measured in the last round. Raises `ValueError` when the plan has no
 
 `book_2021_rule` is an instance of `Book2021Rule`, the rule `HahnelBook2021` runs when given
 none. It is the rule of the program that produced the book's tables, `csvgen.clj` in
-`msszczep/pequod-cljs` at commit `71e44d3`. Per commodity, in round `k`, with `v_k` the
+`msszczep/pequod-cljs` at commit `71e44d3`. Per commodity, in round $`k`$, with $`v_k`$ the
 round's relative imbalance:
 
-```text
-base_k = 1.05 - 0.5 ** v_k
-w_k    = max(0.001, min(base_k, |base_k * m_(k-1)|))
-m_k    = min(v_k, 0.25),   m_(-1) = 0.25
+```math
+\begin{aligned}
+\mathrm{base}_k &= 1.05 - 0.5^{v_k}
+\\ w_k &= \max\bigl(0.001,\ \min(\mathrm{base}_k,\ \lvert \mathrm{base}_k \cdot m_{k-1} \rvert)\bigr)
+\\ m_k &= \min(v_k,\ 0.25), \qquad m_{-1} = 0.25
+\end{aligned}
 ```
 
-The price falls by the share `w_k` where supply exceeds demand, rises by `w_k` where it falls
-short, and stays where they are equal. The book's text (p. 181) states the step without the
-one-round lag in `m` and without the floor of 0.001; the rule follows the program, because
-the published round counts come from the program.
+The price falls by the share $`w_k`$ where supply exceeds demand, rises by $`w_k`$ where it
+falls short, and stays where they are equal.
+
+<details>
+<summary>Why the rule follows the program, not the book's text</summary>
+
+The book's text (p. 181) states the step without the one-round lag in $`m`$ and without the
+floor of 0.001. The rule follows the program, because the published round counts come from the
+program.
+
+</details>
 
 ### Writing your own rule
 
-A price rule is an object with two methods:
+A price rule is an object with two methods. `PriceRule` is the name of this interface.
 
 | Method | Meaning |
 |---|---|
 | `initial_state(n_commodities)` | Returns the state for round one: a float64 array whose first dimension is `n_commodities`. |
 | `__call__(price, surplus, imbalance, state)` | Called once a round. The first three are one float per commodity: the price the proposals were made at, supply minus demand, and the relative imbalance. `state` is what the previous round returned. Returns `(next_price, next_state)`. |
 
+<details>
+<summary>How the board carries the state and copies the arguments</summary>
+
 The board carries the state from round to round, so a rule keeps nothing on itself and one
 rule object can serve many runs. The four arguments are read-only copies; the board also
-copies what the rule returns. `PriceRule` is the name of this interface.
+copies what the rule returns.
+
+</details>
 
 **Signature:** `hahnel.stateless(price_function) -> StatelessPriceRule`
 
@@ -171,11 +209,14 @@ whatever price rule runs. Its methods `initial_state(initial_price, rule_state=N
 takes, so a procedure that wants a different loop can drive the councils itself.
 `HahnelBook2021.solve` does exactly this.
 
-The economy must label every unit `hahnel.TECHNOLOGY`, give every unit one output entry with
-an `output_coefficient` of 1, and
-carry `commodity_extra["hahnel_kind"]`, `unit_extra` keys `effort_c`, `effort_s`, `effort_k`
-and `consumer_extra` keys `entitlement`, `utility_exponent`, `utility_exponent_commodity`, as
-`load_dep1ex` writes them. The constructor raises `ValueError` naming what is missing.
+The economy must carry what `load_dep1ex` writes:
+
+- every unit labelled `hahnel.TECHNOLOGY`, with one output entry whose `output_coefficient` is 1;
+- `commodity_extra["hahnel_kind"]`;
+- `unit_extra` keys `effort_c`, `effort_s`, `effort_k`;
+- `consumer_extra` keys `entitlement`, `utility_exponent`, `utility_exponent_commodity`.
+
+The constructor raises `ValueError` naming what is missing.
 
 ## Two-year experiments
 
@@ -187,11 +228,16 @@ and plan year two starting from year one's last prices. Three functions give the
 
 **Signature:** `hahnel.perturb_exponents(economy, plan, seed) -> Economy`
 
-An evolution rule. Every entry of `input_coefficient` gains one of 0.000, 0.001, 0.002, 0.003,
-0.004, and every entry of `consumer_extra["utility_exponent"]` gains one of −0.002, −0.001,
-0.000, +0.001, +0.002, each drawn uniformly and independently from `rng(seed)`. These are the
-sets the book gives (pp. 182–183). `unit_extra["effort_c"]` is not changed; `plan` is not
-read. Returns a new economy with `period` one higher.
+An evolution rule that adds a random step to every input coefficient and every utility
+exponent. Returns a new economy with `period` one higher.
+
+| Array | Each entry gains one of |
+|---|---|
+| `input_coefficient` | 0.000, 0.001, 0.002, 0.003, 0.004 |
+| `consumer_extra["utility_exponent"]` | −0.002, −0.001, 0.000, +0.001, +0.002 |
+
+Each step is drawn uniformly and independently from `rng(seed)`. These are the sets the book
+gives (pp. 182–183). `unit_extra["effort_c"]` is not changed; `plan` is not read.
 
 Raises `ValueError` when `consumer_extra` has no `"utility_exponent"`, or when an exponent
 ends at 0 or below (none is clipped).
@@ -202,33 +248,52 @@ ends at 0 or below (none is clipped).
 price_rule=None)`
 
 A `next_procedure` for `run_periods`. Called with year one's plan, it returns a
-`HahnelBook2021` whose `initial_price` is that plan's `valuation["next_indicative_price"]` and
-whose `initial_rule_state` is its `extra["price_rule_state"]`, with the four fields passed on.
+`HahnelBook2021` with the four fields passed on and:
+
+- `initial_price` set to that plan's `valuation["next_indicative_price"]`;
+- `initial_rule_state` set to its `extra["price_rule_state"]`.
+
 Raises `ValueError` when the plan lacks either key.
 
 ### `increasing_returns`
 
 **Signature:** `hahnel.increasing_returns(economy, seed, share=0.2, increment=0.1) -> Economy`
 
-Picks `ceil(share * n_units)` producing units at random (the first entries of
-`rng(seed).permutation(n_units)`) and adds `increment` to every input coefficient of those
-units. `period` and the effort exponent are not changed. Table 9.6 of the book reports runs in
-which a fifth of the worker councils have increasing returns (p. 185). Raises `ValueError`
-when `share` is not between 0 and 1 or `increment` is not finite.
+Picks a share of the producing units at random and raises their input coefficients. Table 9.6 of the book reports runs in
+which a fifth of the worker councils have increasing returns (p. 185).
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `share` | 0.2 | The share of producing units picked: `ceil(share * n_units)` units, the first entries of `rng(seed).permutation(n_units)`. Between 0 and 1. |
+| `increment` | 0.1 | Added to every input coefficient of the picked units. Finite. |
+
+`period` and the effort exponent are not changed. Raises `ValueError` when `share` is not
+between 0 and 1 or `increment` is not finite.
 
 ### `real_gdp_growth`
 
 **Signature:** `hahnel.real_gdp_growth(economy_1, plan_1, economy_2, plan_2) -> float`
 
 Real GDP growth from year one to year two, in percent, as the book reports it. Only private
-and public goods count. A good's quantity is `plan.total_output(economy)`, and its price is
-`plan.valuation["next_indicative_price"]`. At a price vector `p`, growth is
-`100 * (p·q2 − p·q1) / (p·q1)`; the result is the mean of the growth at year one's prices and
-at year two's, the average the book's note 15 describes (p. 193).
+and public goods count. A good's quantity $`q`$ is `plan.total_output(economy)`, and its price
+is `plan.valuation["next_indicative_price"]`. At a price vector $`p`$, growth is
 
-Raises `ValueError` when the two economies differ in commodity count or in
-`commodity_extra["hahnel_kind"]`, when either has no such labels, when either plan has no
-`"next_indicative_price"`, or when year one's goods are worth 0 at either price vector.
+```math
+100 \cdot \frac{p \cdot q_2 - p \cdot q_1}{p \cdot q_1}.
+```
+
+The result is the mean of the growth at year one's prices and at year two's, the average the
+book's note 15 describes (p. 193).
+
+<details>
+<summary>When it raises <code>ValueError</code></summary>
+
+- the two economies differ in commodity count or in `commodity_extra["hahnel_kind"]`;
+- either economy has no such labels;
+- either plan has no `"next_indicative_price"`;
+- year one's goods are worth 0 at either price vector.
+
+</details>
 
 ### Example
 
@@ -256,6 +321,9 @@ print(hahnel.real_gdp_growth(first.economy, first.result.plan,
 The book's year-two figure is the first round below 5% in year two;
 [Tutorial: Several periods](Tutorial-Several-Periods) shows how to read it from a trajectory.
 
+<details>
+<summary>Example: how many units <code>increasing_returns</code> changes</summary>
+
 ```python
 changed = hahnel.increasing_returns(economy, seed=1)
 raised = changed.input_coefficient != economy.input_coefficient
@@ -265,6 +333,8 @@ print(len(np.unique(np.repeat(np.arange(economy.n_units), np.diff(economy.input_
 ```text
 6000
 ```
+
+</details>
 
 ## Homogeneity checks
 
@@ -276,10 +346,17 @@ Both raise `TypeError` when the procedure is not a `HahnelBook2021`.
 | `hahnel.scale_starting_price(procedure, economy, factor)` | the initial price only | start-independence |
 | `hahnel.scale_nominal_quantities(procedure, economy, factor)` | the initial price, every consumer council's `consumer_extra["entitlement"]` and every worker council's `unit_extra["effort_s"]` | homogeneity of degree zero |
 
+The economy `scale_nominal_quantities` returns differs from the one passed in only in those two
+arrays.
+
+<details>
+<summary>Why <code>effort_s</code> counts as a nominal quantity</summary>
+
 `effort_s` is the scale of a worker council's disutility of effort. The council subtracts it
 from the value of its output, so it is in the unit of account and counts as a nominal
-quantity. The economy `scale_nominal_quantities` returns differs from the one passed in only in
-those two arrays.
+quantity.
+
+</details>
 
 ```python
 check = check_homogeneity(HahnelBook2021(), economy, 0, hahnel.scale_nominal_quantities, 2.0)
@@ -292,10 +369,9 @@ print(dict(check.comparison.max_relative_difference))
 {'output': 2.443191838966953e-14, 'input_use': 2.7049941498762113e-14, 'consumption': 1.0691673970777473e-15, 'shared_use': 1.490328671605642e-15}
 ```
 
-Doubling the three nominal quantities left the plan where it was: every field lies within
-3e-14 relative of the original run, which is floating-point rounding, and both runs took 12
-rounds. The report gives the numbers; whether a gap matters for your question is yours to
-judge.
+Doubling the three nominal quantities left the plan where it was: both runs took 12 rounds, and
+every field lies within 3e-14 relative of the original run, which is floating-point rounding.
+The report gives the numbers; whether a gap matters for your question is yours to judge.
 
 ## Commodity classes
 
@@ -335,11 +411,21 @@ print(len(hahnel.private_goods(economy)), len(hahnel.shared_goods(economy)),
 
 ## Production function
 
-`hahnel.TECHNOLOGY` is the label `"hahnel_cobb_douglas_effort"`: the production function
-`Q = a * e**c * prod(x_j ** b_j)`, where `a` is `technology_scale`, `b_j` the unit's
-`input_coefficient`, `x_j` its input use, `e` the effort in `plan.extra["effort"]` and `c` the
-unit's `unit_extra["effort_c"]`. The effort factor is why plain Cobb-Douglas does not describe
-these units.
+`hahnel.TECHNOLOGY` is the label `"hahnel_cobb_douglas_effort"` for the production function
+
+```math
+Q = a\, e^{c} \prod_j x_j^{b_j}
+```
+
+| Symbol | Where it comes from |
+|---|---|
+| $`a`$ | `technology_scale` |
+| $`b_j`$ | the unit's `input_coefficient` |
+| $`x_j`$ | its input use |
+| $`e`$ | the effort in `plan.extra["effort"]` |
+| $`c`$ | the unit's `unit_extra["effort_c"]` |
+
+The effort factor is why plain Cobb-Douglas does not describe these units.
 
 `hahnel.technology()` returns the [technology](Reference-Checks-And-Residuals#building-a-technology)
 for this label. The library does not read the label by itself; pass the technology in:
@@ -355,8 +441,15 @@ True 5.684341886080801e-13
 {'hahnel_cobb_douglas_effort': 30000}
 ```
 
-Without it, every unit is reported under `missing`. Its `margin` raises `ValueError` when the
-plan has no `extra["effort"]`, when the economy has no `unit_extra["effort_c"]`, or when a
-unit has more than one output entry.
+Without it, every unit is reported under `missing`.
+
+<details>
+<summary>When the technology's <code>margin</code> raises <code>ValueError</code></summary>
+
+- the plan has no `extra["effort"]`;
+- the economy has no `unit_extra["effort_c"]`;
+- a unit has more than one output entry.
+
+</details>
 
 Next: [Reference: Run configuration](Reference-Run-Configuration).

@@ -11,22 +11,42 @@ raw output. It draws no conclusion itself.
 **Before this guide:** [Setup](Reproducing-Limitations-Setup), steps 1 to 4. The script needs
 git and about 1 GB of disk for the clones.
 
+You type one command (step 1). Its output is a series of sections; these are the ones to read:
+
+| Output section | Entry | What to check |
+|---|---|---|
+| `[run log: round-count tables]` | 8 | every row names a `ppex` experiment |
+| `[run log: timed runs]` | 8 | every comparison ends in `equal=True` |
+| `[run log: dep1ex data]` | 8 | `occurrences of 'dep1ex': 0` |
+| `[timed code: ...]`, three sections | 8 | `setup` never reads the experiment argument; `ppex004.clj` is not in the history |
+| `[run log: council counts]` | 8 | the two quoted lines of the log |
+| `[pequod-cljs: the timing script]` | 9 | the authors' script runs every experiment under `time` |
+| `[pequod-cljs: timing figures in the history]` | 9 | the control is found; the timing patterns find nothing |
+| `[both repositories: timing figures in the commit messages]` | 9 | `lines matching a timing pattern: 0` |
+
 ## Step 1: Run the script
 
 ```sh
 python research/upstream/check_history.py
 ```
 
-The first run clones both repositories with every branch and tag, but without the large files
-kept in Git LFS, which are not needed. The clones go to `research/data/upstream/clones/`. After
-cloning, the script takes about 7 to 9 minutes, most of it spent reading every version of every
-file of `pequod-cljs`. Later runs update the clones with `git fetch` first; `--no-fetch` skips
-that and checks the clones as they are.
+The first run clones both repositories with every branch and tag. After cloning, the script
+takes about 7 to 9 minutes, most of it spent reading every version of every file of
+`pequod-cljs`.
+
+<details>
+<summary>Where the clones go, and how later runs update them</summary>
+
+The clones leave out the large files kept in Git LFS, which are not needed. They go to
+`research/data/upstream/clones/`. Later runs update the clones with `git fetch` first;
+`--no-fetch` skips that and checks the clones as they are.
+
+</details>
 
 ## Step 2: How the output is laid out
 
-The output is a series of sections. Each starts with a line of `=`, a label in brackets, and the
-sentence of the limitations page it checks, after `Wiki:`:
+Each section starts with a line of `=`, a label in brackets, and the sentence of the limitations
+page it checks, after `Wiki:`:
 
 ```text
 ====================================================================================================
@@ -40,10 +60,15 @@ in, then the output. Where a figure on the page can be compared mechanically, th
 both sides and whether they are `equal`. So each section can be read on its own: the claim, the
 command, and what the command returned.
 
+<details>
+<summary>The first two sections: the state of each repository when you ran the script</summary>
+
 The first two sections record the state of each repository when you ran the script: its branches
 and their latest commits, and whether each commit the page cites is still on a branch. Line
 numbers on the limitations page refer to those commits, so they stay valid when the repositories
 move on.
+
+</details>
 
 ## Step 3: Entry 8, the run log
 
@@ -53,9 +78,8 @@ says about it.
 **`[run log: round-count tables]`** prints the tables of round counts in the log. Every row names
 a `ppex` experiment with 300 or 3000 worker councils.
 
-**`[run log: timed runs]`** finds every line of the log that starts with `real`, the wall-clock
-time printed by the `time` command, and prints each with the date heading and the command above
-it. It ends by comparing with the page:
+**`[run log: timed runs]`** finds every line of the log that starts with `real` and compares
+them with the page:
 
 ```text
   number of ^real lines: wiki=11  found=11  equal=True
@@ -65,42 +89,58 @@ it. It ends by comparing with the page:
   commands naming a ppex experiment: 11 of 11
 ```
 
+<details>
+<summary>What a <code>real</code> line is, and what the section prints before the comparison</summary>
+
+A line starting with `real` is the wall-clock time printed by the `time` command. The section
+prints each one with the date heading and the command above it, and ends with the comparison
+shown above.
+
+</details>
+
 **`[run log: dep1ex data]`** searches the log for the name of the published data:
 
 ```text
   occurrences of 'dep1ex': 0
 ```
 
-and lists every `lein run` command in the log, so you can see that each names a `ppex`
+It also lists every `lein run` command in the log, so you can see that each names a `ppex`
 experiment.
 
 **`[timed code: the experiment argument of setup]`**, **`[timed code: unchanged between
 commits]`** and **`[timed code: the namespace ppex004]`** check the code at `10da5d2`, the commit
-closest to the timed runs. The first prints the start of `csvgen.clj` and its `setup` function,
-and counts where the experiment argument is used:
+closest to the timed runs. The first counts where the experiment argument is used:
 
 ```text
   setup spans lines 80-100; the symbol 'experiment' appears 1 time(s) on line 80 and 0 time(s) on lines 81-100
 ```
 
 It appears once, where it is declared, and is never read: whatever experiment the command names,
-`setup` loads `ppex004`. The second shows that `csvgen.clj` has the same git blob id at `04b6caf`
-and `10da5d2`, so the file did not change in between. The third shows that the file the code
-loads is not in the repository:
+`setup` loads `ppex004`. The third shows that the file the code loads is not in the repository:
 
 ```text
 $ git log --all --oneline -- src/clj/pequod_plus/ppex004.clj   [in pequod-plus]
   (no output)
 ```
 
-The only files named `ppex` in the whole history are the ClojureScript files
+<details>
+<summary>The rest of the three sections: the start of <code>csvgen.clj</code>, the blob ids, the ClojureScript files</summary>
+
+The first section also prints the start of `csvgen.clj` and its `setup` function.
+
+The second shows that `csvgen.clj` has the same git blob id at `04b6caf` and `10da5d2`, so the
+file did not change in between.
+
+In the third, the only files named `ppex` in the whole history are the ClojureScript files
 `src/cljs/pequod_plus/ppex001.cljs` to `ppex005.cljs`, which the section lists. The
 [pequod-plus guide](Reproducing-Limitations-Pequod-Plus), step 8, shows the consequence at run
 time: at `10da5d2`, `csvgen` cannot be loaded.
 
+</details>
+
 **`[run log: council counts]`** prints the two lines of the log the page quotes, lines 74 and 86,
-checks that each contains the quoted words, and lists every other line of the log that mentions a
-number of councils.
+and checks that each contains the quoted words. It also lists every other line of the log that
+mentions a number of councils.
 
 ## Step 4: Entry 9, no timing records
 
@@ -115,9 +155,8 @@ The output of those `time` commands would have to be somewhere in the repository
 the runs to be known. The next section looks for it.
 
 **`[pequod-cljs: timing figures in the history]`** reads every version of every file ever
-committed to `pequod-cljs`, on every branch, and searches each line for the forms a timing takes:
-a `real` line, a duration such as `12m3.4s`, a number with a unit of time, the words minutes,
-hours or seconds, and `elapsed`. It states the patterns it uses, then reports:
+committed to `pequod-cljs`, on every branch, and searches each line for the forms a timing takes.
+It states the patterns it uses, then reports:
 
 ```text
   blobs: 734, 2,366,462,591 bytes; text blobs searched: 734; binary blobs skipped: 0
@@ -131,11 +170,23 @@ hours or seconds, and `elapsed`. It states the patterns it uses, then reports:
   distinct (path, line) matching elapsed (as in Clojure's time macro): 0
 ```
 
-The first two lines show the search was complete: all 734 file versions were read and none was
-missing from the clone. The **control** line is the check that the search works: the phrase
-`time lein run`, which is known to be in the repository, is found 253 times. The timing patterns
-find nothing, except the word "real" once, which the script prints in full: a sentence in
-`docs/pequod2-README.md` about planning "in a real economy".
+The **control** line shows the search works: the phrase `time lein run`, which is known to be in
+the repository, is found 253 times. The timing patterns find nothing, except the word "real"
+once.
+
+<details>
+<summary>The patterns, the completeness lines, and the one match of "real"</summary>
+
+The forms searched for are a `real` line, a duration such as `12m3.4s`, a number with a unit of
+time, the words minutes, hours or seconds, and `elapsed`.
+
+The first two lines of the report show the search was complete: all 734 file versions were read
+and none was missing from the clone.
+
+The script prints the one match of "real" in full: a sentence in `docs/pequod2-README.md` about
+planning "in a real economy".
+
+</details>
 
 **`[both repositories: timing figures in the commit messages]`** searches the message of every
 commit in both repositories the same way. Its control is that every commit the page cites is

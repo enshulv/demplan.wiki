@@ -1,13 +1,20 @@
 # For contributors
 
 This page is for developers who want to contribute code, data loaders, procedures or
-documentation. The rules are in
-[CONTRIBUTING.md](https://github.com/enshulv/demplan/blob/master/CONTRIBUTING.md); this page
-explains the design you will be working inside and where help is most useful.
+documentation. It covers where help is most useful and the design you will be working inside.
+The rules are in [CONTRIBUTING.md](https://github.com/enshulv/demplan/blob/master/CONTRIBUTING.md).
+
+- [Where help is most useful](#where-help-is-most-useful): four areas, in rough order of usefulness
+- [Design in five rules](#design-in-five-rules) and [Architecture](#architecture): what is settled
+- [How changes are checked](#how-changes-are-checked) and [Documentation](#documentation): how a
+  change is tested and recorded
+- [AI-assisted contributions](#ai-assisted-contributions): see also the
+  [AI Development Guide](AI-Development-Guide)
 
 ## Where help is most useful
 
-In rough order of how much duplicated work each would remove from the field:
+Open an issue before starting on any of these, so the design can be agreed first. They are
+listed in rough order of how much duplicated work each would remove from the field.
 
 1. **More input-output data.** WIOD 2016 loads, with labour from its socio-economic
    accounts. EXIOBASE tables and emission accounts do not load yet; a loader that turns them
@@ -21,8 +28,6 @@ In rough order of how much duplicated work each would remove from the field:
    the published algorithms of OLIN-EP and I-EPOS, reimplemented from their papers. Those code
    bases are GPL-licensed and demplan is MIT, so the implementation has to be written from the
    paper, not copied or adapted from their code.
-
-Open an issue before starting on any of these, so the design can be agreed first.
 
 ## Design in five rules
 
@@ -54,15 +59,22 @@ alternatives that lost.
 | `crates/demplan-py` | Rust (PyO3) | Bindings, built as the extension module `demplan._core` |
 | `python/demplan` | Python | The user interface: data classes, `run`, `iterate`, seeds, checks, the reference solution, tools, prefabs |
 
+A TypeScript/WebAssembly front end for visualisation and human-in-the-loop planning is
+planned, not built.
+
+<details>
+<summary>Why the work is split between Python and Rust</summary>
+
 Python is the primary interface because the users are researchers, and researchers work in
 Python notebooks. Rust holds what is slow in Python (parsing large archives) and what has to be
-identical across languages (the data model and its validation). A TypeScript/WebAssembly front
-end for visualisation and human-in-the-loop planning is planned, not built.
+identical across languages (the data model and its validation).
+
+</details>
 
 ## How changes are checked
 
-The [Quality Assurance](Quality-Assurance) page describes the whole approach. As a
-contributor you will meet these parts of it:
+A contributor meets five parts of the approach that the [Quality Assurance](Quality-Assurance)
+page describes in full:
 
 - **Reference implementations.** `tests/reference/` holds numpy implementations of the
   published model. The Rust loader is tested against them bit for bit, and the prefab against
@@ -95,9 +107,14 @@ CONTRIBUTING.md.
 
 ## AI-assisted contributions
 
-AI-assisted work is welcome. A person stays accountable for every change and shows how: the
-decision record or pull request says which parts had AI help, what the contributor verified
-themselves, and what they did not verify. Tests must be shown to fail when the behaviour they
-protect is broken, and numbers must come from runs. CONTRIBUTING.md has the reasons, which come
-from a failure mode specific to this field: a wrong coordination procedure produces a plausible
-plan, not a crash.
+AI-assisted work is welcome, and a person stays accountable for every change. The decision
+record or pull request shows how:
+
+- which parts had AI help;
+- what the contributor verified themselves;
+- what they did not verify.
+
+Tests must be shown to fail when the behaviour they protect is broken, and numbers must come
+from runs. CONTRIBUTING.md has the reasons, which come from a failure mode specific to this
+field: a wrong coordination procedure produces a plausible plan, not a crash. The
+[AI Development Guide](AI-Development-Guide) explains how to set up an agent in this repository.

@@ -1,11 +1,20 @@
 # Reference: Loaders
 
-This page describes the two functions that read published data into an `Economy`:
-`load_dep1ex` for the dep1ex archives of the participatory planning experiments, and
-`load_wiod` for the World Input-Output Database (WIOD), 2016 release. For each it lists the
-parameters, what the economy contains, the `extra` keys it writes, and the errors.
+Two functions read published data into an `Economy`: `load_dep1ex` for the dep1ex archives of
+the participatory planning experiments, and `load_wiod` for the World Input-Output Database
+(WIOD), 2016 release. For each, this page lists the parameters, what the economy contains, the
+`extra` keys it writes, and the errors.
 
 Before this page: [Reference: Checks and residuals](Reference-Checks-And-Residuals).
+
+| Name | What it is | Section |
+|---|---|---|
+| `load_dep1ex` | Loads one dep1ex archive. | [`load_dep1ex`](#load_dep1ex) |
+| `load_wiod` | Loads one year of WIOD 2016. | [`load_wiod`](#load_wiod) |
+| `WiodTable` | What `load_wiod` returns: economy and observed plan. | [`load_wiod`](#load_wiod) |
+| `WiodUnproducedInputs` | Warning: WIOD units use products that no unit produces. | [`load_wiod`](#load_wiod) |
+| `WiodLaborGap` | Warning: WIOD units without a labour figure. | [Labour](#labour) |
+| `LoadError` | A data file cannot be read, or does not have the layout the loader reads. | [Errors](#errors) |
 
 ## How to use this page
 
@@ -49,7 +58,7 @@ participatory annual planning experiments of Hahnel, Szczepanczyk and Weisdorf, 
   labour, and 0 for the other commodities.
 - One producing unit per worker council, in archive order, each labelled
   `"hahnel_cobb_douglas_effort"` in `technology_kind`, with one output entry of coefficient
-  1. `input_coefficient` holds the Cobb-Douglas exponents, `technology_scale` the scale `a`.
+  1. `input_coefficient` holds the Cobb-Douglas exponents, `technology_scale` the scale $`a`$.
 - One consumer unit per consumer council, in archive order.
 - `period` is 0.
 
@@ -59,10 +68,13 @@ library.
 | Bag | Key | Shape | Meaning |
 |---|---|---|---|
 | `commodity_extra` | `hahnel_kind` | text, one per commodity | The commodity's class, as above. |
-| `unit_extra` | `effort_c`, `effort_s`, `effort_k` | float, one per unit | Parameters of the worker councils' decision. `effort_c` is also the effort exponent `c` in `Q = a * e**c * prod(x_j ** b_j)`. |
+| `unit_extra` | `effort_c`, `effort_s`, `effort_k` | float, one per unit | Parameters of the worker councils' decision. `effort_c` is also the effort exponent $`c`$ in $`Q = a\, e^{c} \prod_j x_j^{b_j}`$. |
 | `consumer_extra` | `entitlement` | float, one per consumer unit | The council's consumption entitlement, an exogenous flow. |
 | `consumer_extra` | `utility_exponent` | float, consumer units × `k` | Cobb-Douglas utility exponents. |
 | `consumer_extra` | `utility_exponent_commodity` | int64, `k` entries | The commodity of each column of `utility_exponent`. |
+
+<details>
+<summary>Example: loading <code>dep1ex01.clj.gz</code> and what it holds</summary>
 
 ```python
 economy = load_dep1ex("dep1ex01.clj.gz")
@@ -79,8 +91,18 @@ hahnel_cobb_douglas_effort [0. 0. 0.] [1000. 1000. 1000.]
 (30000, 200)
 ```
 
-**Raises** two exceptions, both subclasses of `ValueError` and both importable from
-`demplan`. A file that cannot be read, decompressed or parsed raises `LoadError`, for example:
+</details>
+
+**Raises** two exceptions, both subclasses of `ValueError` and both importable from `demplan`:
+
+- `LoadError` for a file that cannot be read, decompressed or parsed;
+- `SchemaError`, the same class that `Economy(...)` raises, for a file whose economy breaks the
+  data model. Its message starts `the loaded economy breaches the data model:`.
+
+Every loader message is on [Reference: Errors](Reference-Errors#loading-data).
+
+<details>
+<summary>Example: a missing file, and why the message is partly in Chinese</summary>
 
 ```python
 try:
@@ -99,10 +121,7 @@ The text after the last colon comes from the operating system, in the operating 
 language: this page was checked on a Windows computer set to Chinese. Your computer prints the
 same message in its own language, and macOS and Linux word it differently.
 
-A file whose economy breaks the data model raises `SchemaError`, the same class that
-`Economy(...)` raises, with a message that starts `the loaded economy breaches the data
-model:`. Every loader message is on
-[Reference: Errors](Reference-Errors#loading-data).
+</details>
 
 ## `load_wiod`
 
@@ -143,29 +162,51 @@ and, if you ask for it, labour from the release's socio-economic accounts.
   `purchases_by_nonresidents`, `value_added` and `international_transport_margins`), and
   `unproduced_input_use`, described below.
 
-**What `observed` contains.** `output` is gross output, `input_use` intermediate use,
-`consumption` final demand (one row per final-demand column, one column per product), and
-`shared_use` is 0 everywhere. Negative entries, such as inventory draw-downs, are kept. No
-field is absent.
+**What `observed` contains.**
 
-**Products that no unit produces.** Units may use a product that has no output and so no
-producing unit. Such a use is not an input entry: nothing produces the product and nothing
-holds it, and a Leontief unit that needed it could produce nothing. Each unit's total use of
-these products is in `unit_extra["unproduced_input_use"]`, 0.0 for a unit that uses none.
-`observed.input_use` leaves the use out, as the input entries do; `observed.consumption` keeps
-final demand as recorded. The loader then issues one `WiodUnproducedInputs` warning naming the
-products, how many units use them and the total value. Every year of the release has such use.
-The rest of the world's product `ROW M73` has zero gross output in each year, yet about 2,240
-units use it, for 5,500 to 15,300 million US dollars a year; its row balances through negative
-final demand of the same size. Malta's `MLT A02` has no output either and is used for less than
-1e-5 million US dollars a year. `WiodUnproducedInputs` is a `UserWarning`.
+- `output` is gross output;
+- `input_use` is intermediate use;
+- `consumption` is final demand, one row per final-demand column and one column per product;
+- `shared_use` is 0 everywhere.
+
+Negative entries, such as inventory draw-downs, are kept. No field is absent.
+
+**Products that no unit produces.** A unit may use a product that has no output and so no
+producing unit. Such a use is not an input entry. Each unit's total use of these products is in
+`unit_extra["unproduced_input_use"]`, 0.0 for a unit that uses none, and the loader issues one
+`WiodUnproducedInputs` warning, a `UserWarning`. Every year of the release has such use.
+
+<details>
+<summary>Why these uses are left out, how the plan records them, and which products they are</summary>
+
+Nothing produces the product and nothing holds it, and a Leontief unit that needed it could
+produce nothing. `observed.input_use` leaves the use out, as the input entries do;
+`observed.consumption` keeps final demand as recorded. The warning names the products, how many
+units use them and the total value.
+
+- The rest of the world's product `ROW M73` has zero gross output in each year, yet about 2,240
+  units use it, for 5,500 to 15,300 million US dollars a year. Its row balances through
+  negative final demand of the same size.
+- Malta's `MLT A02` has no output either and is used for less than 1e-5 million US dollars a
+  year.
+
+</details>
 
 **Units that use no product.** A unit that uses no product of the table has no input entry
 unless `labor` gives it its labour, and a Leontief technology reads a unit without inputs as
-able to produce any quantity. Every year of the release has 29 to 31 such units; in 2014 they
-are industry `T` of 28 economies and `IND O84`. Pass `labor` to give them their labour
-input. The rest of the world's `ROW T` stays without one, because `ROW` has no
-labour data.
+able to produce any quantity. Pass `labor` to give them their labour input.
+
+<details>
+<summary>How many such units there are, and the one that stays without labour</summary>
+
+Every year of the release has 29 to 31 such units; in 2014 they are industry `T` of 28
+economies and `IND O84`. The rest of the world's `ROW T` stays without a labour input, because
+`ROW` has no labour data.
+
+</details>
+
+<details>
+<summary>Example: loading 2014 without labour, and the warning</summary>
 
 ```python
 with warnings.catch_warnings(record=True) as caught:
@@ -191,6 +232,8 @@ AllocatedPlan (220, 2464)
 2298
 ```
 
+</details>
+
 ### Labour
 
 The world input-output table has no labour data. `labor` picks a measure from the
@@ -207,15 +250,24 @@ a theoretical choice the library does not make.
 
 With a measure chosen, each economy with data gets one labour commodity after the products.
 Its endowment is that economy's total labour input for the year, and each unit uses its
-economy's labour at its labour figure divided by its gross output. The rest of the world has
-no data under either measure, and China (`CHN`) has no hours; a figure that is not a number
-counts as missing. The loader matches the exchange-rate code `ROM` to the table's `ROU`
-(Romania); it matches every other economy by its code as written.
+economy's labour at its labour figure divided by its gross output.
 
 A unit with no figure gets no labour input, and `unit_extra["labor_observed"]` is 0.0 for it
-(1.0 for the others; the key exists only when a measure is chosen). The loader then issues one
-`WiodLaborGap` warning naming each economy affected and how many units it has. A figure of 0
-is data, not a gap. `WiodLaborGap` is a `UserWarning`.
+and 1.0 for the others. The key exists only when a measure is chosen. The loader then issues one
+`WiodLaborGap` warning, a `UserWarning`, naming each economy affected and how many units it has.
+A figure of 0 is data, not a gap.
+
+<details>
+<summary>Which economies lack data, and how economies are matched</summary>
+
+The rest of the world has no data under either measure, and China (`CHN`) has no hours; a
+figure that is not a number counts as missing. The loader matches the exchange-rate code `ROM`
+to the table's `ROU` (Romania); it matches every other economy by its code as written.
+
+</details>
+
+<details>
+<summary>Examples: loading 2014 with hours and with compensation, and the warnings</summary>
 
 ```python
 with warnings.catch_warnings(record=True) as caught:
@@ -247,9 +299,23 @@ print(money.economy.n_commodities)
 2507
 ```
 
+</details>
+
 ### Errors
 
-`load_wiod` raises `ValueError` for a wrong argument before it opens any file:
+`load_wiod` raises `ValueError` for a wrong argument before it opens any file.
+
+A file that cannot be read or does not have the release's layout raises `LoadError`, a
+subclass of `ValueError`. So do:
+
+- a workbook without a sheet for the year;
+- an exchange-rate workbook that lists one economy twice, under one code or as both `ROM` and
+  `ROU`.
+
+Every loader message is on [Reference: Errors](Reference-Errors#loading-data).
+
+<details>
+<summary>Examples: five wrong arguments, and a file that is not the table</summary>
 
 ```python
 for year, arguments in ((1999, {}), (2014.0, {}), (2014, {"labor": "workers"}),
@@ -269,10 +335,6 @@ labor='hours' needs sea, the path of Socio_Economic_Accounts.xlsx, which holds t
 labor='compensation' needs exchange_rates, the path of Exchange_Rates.xlsx, which holds the rate that converts compensation from national currency to US$
 ```
 
-A file that cannot be read or does not have the release's layout raises `LoadError`, a
-subclass of `ValueError`. So does a workbook without a sheet for the year, and an exchange-rate
-workbook that lists one economy twice, under one code or as both `ROM` and `ROU`:
-
 ```python
 try:
     load_wiod("Exchange_Rates.xlsx", 2014)
@@ -286,6 +348,6 @@ LoadError
 `Exchange_Rates.xlsx` holds neither `WIOT2014_Nov16_ROW.xlsb` (the table for 2014 in the release zip) nor an .xlsb workbook
 ```
 
-Every loader message is on [Reference: Errors](Reference-Errors#loading-data).
+</details>
 
 Next: [Reference: Hahnel prefab](Reference-Hahnel).

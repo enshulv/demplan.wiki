@@ -1,17 +1,31 @@
 # Reference: Plan
 
-This page describes `Plan`, what every coordination procedure returns: one period's plan for one
-economy. It lists every field, the checks at construction and against an economy, the
-accessors that add a plan up by commodity, the two subclasses that say what `consumption`
-means, and the names of the conventional keys.
+`Plan` is what every coordination procedure returns: one period's plan for one economy. This
+page lists every field, the checks at construction and against an economy, the accessors that
+add a plan up by commodity, the two subclasses that say what `consumption` means, and the
+names of the conventional keys.
 
 Before this page: [Reference: Economy](Reference-Economy).
+
+| Name | What it is | Section |
+|---|---|---|
+| `Plan(...)` | One period's plan: physical layer plus valuations and extras. | [Constructor](#constructor) |
+| `output`, `input_use`, `consumption`, `consumption_commodity`, `shared_use` | The physical fields. | [Physical layer](#physical-layer) |
+| `valuation`, `extra` | Prices and other quantities only some mechanisms compute. | [Extension layer](#extension-layer) |
+| `INDICATIVE_PRICE`, `LABOR_VALUE`, `SHADOW_PRICE`, `INCOME`, `EXPENDITURE`, `EFFORT`, `CONSUMER_DEMAND` | Keys with a fixed meaning. | [Extension layer](#extension-layer) |
+| `validate(economy)` | Checks the plan against the economy it is for. | [Checks](#checks) |
+| `total_output`, `total_input_use`, `total_consumption`, `endowment_use`, `absent_fields` | Totals by commodity, and the fields declared absent. | [Accessors](#accessors) |
+| `PlanFieldAbsent` | Raised when an accessor needs an absent field. | [Absent fields](#absent-fields) |
+| `StatedPlan`, `AllocatedPlan`, `require_comparable` | What `consumption` holds, and the rule that keeps the two apart. | [`StatedPlan`, `AllocatedPlan` and `require_comparable`](#statedplan-allocatedplan-and-require_comparable) |
 
 ## How to use this page
 
 The examples run in order in one Python session. The first block rebuilds the six-commodity
 economy from [Reference: Economy](Reference-Economy): bread, cloth, a park, steel, land and
 labour, with four producing units and two consumer units.
+
+<details>
+<summary>Setup: the imports and the economy the examples use</summary>
 
 ```python
 import numpy as np
@@ -38,6 +52,8 @@ economy = Economy(
 )
 ```
 
+</details>
+
 ## What a `Plan` is
 
 A plan has two layers.
@@ -53,9 +69,9 @@ A plan has two layers.
 **Signature:** `Plan(output, input_use, consumption, consumption_commodity, shared_use,
 valuation={}, extra={})`
 
-The first five arguments have no default. `consumption`, `consumption_commodity` and
-`shared_use` accept `None`, which declares that the mechanism has no such quantity (see
-[Absent fields](#absent-fields)).
+Builds one period's plan. The first five arguments have no default. `consumption`,
+`consumption_commodity` and `shared_use` accept `None`, which declares that the mechanism has no
+such quantity (see [Absent fields](#absent-fields)).
 
 ### Physical layer
 
@@ -102,9 +118,9 @@ The Hahnel prefab writes more keys of its own; they are on
 
 ### Example
 
-Here is a plan for the economy above: 50 bread, 30 cloth, a park of size 10 and 13 steel, with
-the inputs the Leontief coefficients call for. Each consumer unit gets 25 bread and 15 cloth,
-and the park is used in common.
+A plan for the economy above: 50 bread, 30 cloth, a park of size 10 and 13 steel, with the
+inputs the Leontief coefficients call for. Each consumer unit gets 25 bread and 15 cloth, and
+the park is used in common.
 
 ```python
 plan = Plan(
@@ -125,7 +141,7 @@ print(plan.absent_fields)
 
 ## Checks
 
-A plan is checked in two steps.
+A plan is checked in two steps. Every failure raises `SchemaError`.
 
 **At construction**, without an economy:
 
@@ -146,8 +162,11 @@ A plan is checked in two steps.
 - each `extra` array is a numpy array with a first dimension of `n_units`, `n_consumers` or
   `n_commodities`, and holds only finite numbers.
 
-Every failure raises `SchemaError`. `run` does not call `validate`; the accessors below and
-`plan_differences` check the shapes they need themselves.
+`run` does not call `validate`. The accessors below and `plan_differences` check the shapes they
+need themselves.
+
+<details>
+<summary>Two failures and their messages: a short <code>output</code>, an integer valuation</summary>
 
 ```python
 try:
@@ -187,6 +206,8 @@ Plan.valuation['indicative_price']: expected a float64 array, got int64. A valua
 The array above holds integers. Write `np.array([1.0, 2.0, ...])`, or add
 `dtype=np.float64`.
 
+</details>
+
 ## Accessors
 
 Totals by commodity are computed from the plan, not stored. Each accessor takes the economy
@@ -221,14 +242,17 @@ print(plan.endowment_use(economy, np.array([4, 5], dtype=np.int64)))
 
 ## Absent fields
 
-Not every mechanism has every physical quantity. One that balances totals alone has no
-consumption per consumer unit. Passing `None` for `consumption` and `consumption_commodity`,
-or for `shared_use`, says so. The fields have no default, so leaving one out of the call is an
+Passing `None` for `consumption` and `consumption_commodity`, or for `shared_use`, declares that
+the mechanism has no such quantity. One that balances totals alone, for example, has no
+consumption per consumer unit. The fields have no default, so leaving one out of the call is an
 error from Python; absence is always something you write.
 
-An accessor that needs an absent field raises `PlanFieldAbsent` (a subclass of `SchemaError`)
-instead of answering 0: a zero would enter a balance as a quantity the other side never
+An accessor that needs an absent field raises `PlanFieldAbsent`, a subclass of `SchemaError`. It
+does not answer 0, because a zero would enter a balance as a quantity the other side never
 carried.
+
+<details>
+<summary>Example: a plan with every optional field absent, and the message</summary>
 
 ```python
 totals_only = Plan(
@@ -250,6 +274,8 @@ except PlanFieldAbsent as error:
 Plan.consumption is absent from this plan, and total_consumption needs it because it sums the consumption block over consumer units and files each column under the commodity that column stands for. If your mechanism has no such quantity, total_consumption does not apply to it; if it has one, pass it instead of None.
 ```
 
+</details>
+
 ## `StatedPlan`, `AllocatedPlan` and `require_comparable`
 
 `StatedPlan` and `AllocatedPlan` are subclasses of `Plan` with the same fields and checks.
@@ -268,6 +294,9 @@ difference between the two would be a difference in meaning, not in the economy.
 the same kind pass, and so does a plain `Plan` on either side. `compare_plans` uses this rule
 and leaves `consumption` out of a comparison it refuses.
 
+<details>
+<summary>Example: one comparison that passes, one that is refused, and the message</summary>
+
 ```python
 stated = StatedPlan(plan.output, plan.input_use, plan.consumption,
                     plan.consumption_commodity, plan.shared_use)
@@ -283,6 +312,8 @@ except ValueError as error:
 ```text
 StatedPlan and AllocatedPlan are not comparable: consumption on a StatedPlan is what the consumer units asked for, and on an AllocatedPlan it is what the mechanism allocated to them. Subtracting one from the other reports a difference in meaning as if it were a difference in the economy. Compare two plans of the same kind, or either against a plain Plan.
 ```
+
+</details>
 
 ## Arrays are read-only, and equality is identity
 

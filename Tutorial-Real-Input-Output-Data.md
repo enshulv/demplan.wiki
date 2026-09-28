@@ -1,20 +1,41 @@
 # Tutorial: Real input-output data
 
-This page loads a published world input-output table into demplan. You will download the 2016 release of the World Input-Output Database ([WIOD](Glossary#wiod)), load one year of it, choose how labour enters, read the economy's recorded flows as a plan, and compare a procedure's plan with that recorded plan.
+This page loads a published world input-output table into demplan: the 2016 release of the World Input-Output Database ([WIOD](Glossary#wiod)).
+
+| Section | What you do |
+|---|---|
+| [Downloading the release](#downloading-the-release) | Download three files with your web browser |
+| [Loading one year](#loading-one-year) | Load 2014 and see how the table becomes an economy |
+| [Choosing how labour enters](#choosing-how-labour-enters) | Add labour as hours worked or as compensation of employees |
+| [The observed plan](#the-observed-plan) | Read the economy's recorded flows as a plan |
+| [A first comparison](#a-first-comparison-with-the-observed-plan) | Compare a procedure's plan with that recorded plan |
+| [Limits of this data](#limits-of-this-data) | What the data cannot tell you |
 
 **Before this page:** [Tutorial: Several periods](Tutorial-Several-Periods).
 
 ## Before you begin
 
-Open a terminal in the `my-research` folder with the environment active, as in [Each time you come back](Tutorial-Installing#each-time-you-come-back). Each script below is complete: create it, save it in the `my-research` folder and run it with `python <name>.py`. You need about 1 GB of free disk space and a web browser. Loading one year takes a few seconds. The last script on this page takes one to three minutes.
+Open a terminal in the `my-research` folder with the environment active, as in [Each time you come back](Tutorial-Installing#each-time-you-come-back). Each script below is complete: create it, save it in the `my-research` folder and run it with `python <name>.py`.
+
+You need about 1 GB of free disk space and a web browser. Loading one year takes a few seconds. The last script on this page takes one to three minutes.
 
 ## What the WIOD 2016 release is
 
-An **input-output table** records, for one year, how much each industry bought from every other industry and how much of each industry's output went to final use: households, government, investment and so on. That final use is called **final demand**. An industry's **gross output** is the value of everything it produced in the year, before subtracting what it bought from other industries. A **world** input-output table does this across countries, so a German car maker's purchases of Korean steel are a cell of the table.
+- An **input-output table** records, for one year, how much each industry bought from every other industry and how much of each industry's output went to final use: households, government, investment and so on.
+- That final use is called **final demand**.
+- An industry's **gross output** is the value of everything it produced in the year, before subtracting what it bought from other industries.
+- A **world** input-output table does this across countries, so a German car maker's purchases of Korean steel are a cell of the table.
 
-The WIOD 2016 release covers 28 EU countries and 15 other major countries, plus a model of the rest of the world, for each year from 2000 to 2014. Each economy is split into 56 industries, mainly at the two-digit level of ISIC revision 4 or groups of them. ISIC, the International Standard Industrial Classification of All Economic Activities, is the United Nations' classification of industries. Its two-digit level has divisions such as crop and animal production (`A01`) or manufacture of basic metals (`C24`). Values in the tables are millions of US dollars at current prices.
+The WIOD 2016 release covers 28 EU countries and 15 other major countries, plus a model of the rest of the world, for each year from 2000 to 2014. Each economy is split into 56 industries. Values in the tables are millions of US dollars at current prices.
 
 The release also has **socio-economic accounts** (SEA): figures per economy and industry, among them employment, hours worked and compensation of employees. The input-output table itself holds no labour figures; demplan reads them from the SEA when you ask for them.
+
+<details>
+<summary>How the 56 industries are classified</summary>
+
+The industries are mainly at the two-digit level of ISIC revision 4 or groups of them. ISIC, the International Standard Industrial Classification of All Economic Activities, is the United Nations' classification of industries. Its two-digit level has divisions such as crop and animal production (`A01`) or manufacture of basic metals (`C24`).
+
+</details>
 
 ### Licence and citation
 
@@ -28,7 +49,7 @@ Cite the dataset as well, with its identifier `doi:10.34894/PJ2M1C`. [Tutorial: 
 
 ## Downloading the release
 
-The release is on dataverse.nl, a Dutch research-data repository. Its site checks that a visitor is a person before it hands out files, so download with your web browser. A download started from the terminal (for example with `curl`) receives the check page instead of the file.
+The release is on dataverse.nl, a Dutch research-data repository. Download with your web browser. The site checks that a visitor is a person before it hands out files, so a download started from the terminal (for example with `curl`) receives the check page instead of the file.
 
 1. Open <https://doi.org/10.34894/PJ2M1C> in your web browser. The link leads to the dataset page on dataverse.nl. If the page first says it is making sure you are not a bot, wait until it moves on by itself.
 2. The page lists the files of the release, more than the three you need. Find these three by their names and sizes, and download them:
@@ -52,7 +73,8 @@ wiod/
     WIOTS_in_EXCEL.zip
 ```
 
-**Note.** A browser may rename a file it has downloaded before, for example to `WIOTS_in_EXCEL (1).zip`. Rename it back, or the scripts below will not find it.
+> [!NOTE]
+> A browser may rename a file it has downloaded before, for example to `WIOTS_in_EXCEL (1).zip`. Rename it back, or the scripts below will not find it.
 
 ## Loading one year
 
@@ -105,9 +127,14 @@ observed plan: AllocatedPlan
 gross output of the first unit, million US$: 70292.0
 ```
 
-The first two lines are a **warning**, not an error: the script went on and printed its results. Python starts the line with the script's path (shortened to `...` here) and the line number, and shows the line of the script that caused the warning below it. [Products that no unit produces](#products-that-no-unit-produces) explains this warning.
+The first two lines are a **warning**, not an error: the script went on and printed its results. [Products that no unit produces](#products-that-no-unit-produces) explains this warning.
 
-`load_wiod` returns a `WiodTable` with two fields: `economy`, the economy the table describes, and `observed`, the flows the table records, laid out as a plan of that economy.
+Python starts a warning line with the script's path (shortened to `...` here) and the line number, and shows the line of the script that caused the warning below it.
+
+`load_wiod` returns a `WiodTable` with two fields:
+
+- `economy`, the economy the table describes;
+- `observed`, the flows the table records, laid out as a plan of that economy.
 
 ### How the table becomes an economy
 
@@ -118,7 +145,15 @@ The first two lines are a **warning**, not an error: the script went on and prin
 | The column of intermediate purchases of an industry | The unit's inputs. Each input coefficient is the purchase divided by the unit's gross output |
 | A purchase of a product that has no producing unit | No input entry. The unit's total of such purchases is in `unit_extra["unproduced_input_use"]` |
 | One final-demand column of one economy | One **consumer unit**. Five per economy, 44 × 5 = 220 |
-| The rows below the table body (taxes less subsidies, value added and the others) | Arrays in `unit_extra`, one entry per unit: see the next table |
+| The rows below the table body (taxes less subsidies, value added and the others) | Arrays in `unit_extra`, one entry per unit |
+
+Every unit carries the label `leontief` ([Leontief technology](Glossary#leontief-technology)): fixed input coefficients, no substitution between inputs. The coefficients are the table's own ratios for that year.
+
+> [!NOTE]
+> demplan files every final-demand column as a consumer unit, investment and inventory changes included. This is a layout, not a theory: it keeps every number of the table in the plan. Your procedure decides what to do with each column.
+
+<details>
+<summary>The six rows below the table body, and the five final-demand codes</summary>
 
 The rows below the table body sit between the industries' intermediate purchases and their gross output. The loader keeps six of them, each under its own `unit_extra` key, in millions of US dollars, with the label the table itself gives the row:
 
@@ -131,25 +166,52 @@ The rows below the table body sit between the industries' intermediate purchases
 | `value_added` | `VA` | Value added at basic prices |
 | `international_transport_margins` | `IntTTM` | International Transport Margins |
 
-"Cif" and "fob" are two ways of valuing traded goods: cif (cost, insurance, freight) includes the cost of delivering them to the importing country's border, fob (free on board) values them at the exporting country's border. demplan stores these rows so that no number of the table is lost. No function of the library reads them.
+"Cif" and "fob" are two ways of valuing traded goods: cif (cost, insurance, freight) includes the cost of delivering them to the importing country's border, fob (free on board) values them at the exporting country's border.
 
-Every unit carries the label `leontief` ([Leontief technology](Glossary#leontief-technology)): fixed input coefficients, no substitution between inputs. The coefficients are the table's own ratios for that year.
+demplan stores these rows so that no number of the table is lost. No function of the library reads them.
 
-The five final-demand codes in `consumer_extra["final_demand"]` are named in the table's own header: `CONS_h` final consumption expenditure by households, `CONS_np` final consumption expenditure by non-profit organisations serving households (NPISH), `CONS_g` final consumption expenditure by government, `GFCF` gross fixed capital formation, and `INVEN` changes in inventories and valuables.
+The five final-demand codes in `consumer_extra["final_demand"]` are named in the table's own header:
 
-**Note.** demplan files every final-demand column as a consumer unit, investment and inventory changes included. This is a layout, not a theory: it keeps every number of the table in the plan. Your procedure decides what to do with each column.
+| Code | Final demand |
+|---|---|
+| `CONS_h` | final consumption expenditure by households |
+| `CONS_np` | final consumption expenditure by non-profit organisations serving households (NPISH) |
+| `CONS_g` | final consumption expenditure by government |
+| `GFCF` | gross fixed capital formation |
+| `INVEN` | changes in inventories and valuables |
+
+</details>
 
 ### Products that no unit produces
 
-Some units buy a product that has no output that year, and so has no producing unit. In 2014 two such products are bought. `ROW M73` has zero gross output in every year of the release, yet about 2,240 units buy it, for 6,992.5 million US$ in 2014; the table balances its row with negative final demand of the same size. Purchases of `MLT A02` add up to less than 0.00001 million US$.
+Some units buy a product that has no output that year, and so has no producing unit. The loader does not turn these purchases into input entries. Instead, each unit's total purchases of such products go into `unit_extra["unproduced_input_use"]`, 0.0 for a unit that buys none, and the loader issues the `WiodUnproducedInputs` warning you saw. Every year of the release has such purchases.
 
-The loader does not turn these purchases into input entries. Nothing produces the product and no endowment holds it, so a Leontief unit that needed it could produce nothing. Instead, each unit's total purchases of such products go into `unit_extra["unproduced_input_use"]`, 0.0 for a unit that buys none, and the loader issues the `WiodUnproducedInputs` warning you saw. Every year of the release has such purchases.
+<details>
+<summary>Which products, how much, and why they are not inputs</summary>
+
+In 2014 two such products are bought:
+
+- `ROW M73` has zero gross output in every year of the release, yet about 2,240 units buy it, for 6,992.5 million US$ in 2014. The table balances its row with negative final demand of the same size.
+- Purchases of `MLT A02` add up to less than 0.00001 million US$.
+
+Why they are not input entries: nothing produces the product and no endowment holds it, so a Leontief unit that needed it could produce nothing.
 
 The observed plan follows the input entries: its `input_use` leaves these purchases out, and its `consumption` keeps final demand as the table records it. [The observed plan](#the-observed-plan) shows what that does to supply minus use.
 
+</details>
+
 ### Units that buy no product
 
-In every year of the release, 29 to 31 units with positive output buy nothing from the table. In 2014 they are industry `T` of 28 economies and `IND O84`. Without a labour commodity such a unit has no input entry at all, and a Leontief technology reads a unit without inputs as able to produce any quantity at no cost. The next section gives these units their labour input, except the rest of the world's `ROW T`: the rest of the world has no labour data.
+In every year of the release, 29 to 31 units with positive output buy nothing from the table. The next section gives these units their labour input, except the rest of the world's `ROW T`: the rest of the world has no labour data.
+
+<details>
+<summary>Which units, and why they need an input</summary>
+
+In 2014 they are industry `T` of 28 economies and `IND O84`.
+
+Without a labour commodity such a unit has no input entry at all, and a Leontief technology reads a unit without inputs as able to produce any quantity at no cost.
+
+</details>
 
 ## Choosing how labour enters
 
@@ -163,7 +225,9 @@ The input-output table has no labour data. The argument `labor=` decides whether
 
 Neither measure counts the self-employed: both cover employees only. Which measure stands for labour input, or whether either does, is a theoretical choice. The library does not make it for you.
 
-With a measure chosen, each economy that has data gets one labour commodity, placed after the 2,464 products. Its endowment is the economy's total labour input that year, and each unit uses its economy's labour at the unit's labour figure divided by its gross output. Save this as `wiod_labour.py`:
+With a measure chosen, each economy that has data gets one labour commodity, placed after the 2,464 products. Its endowment is the economy's total labour input that year. Each unit uses its economy's labour at the unit's labour figure divided by its gross output.
+
+Save this as `wiod_labour.py`:
 
 ```python
 import numpy as np
@@ -212,7 +276,12 @@ The first two lines are the warning you met in the first script. The next two ar
 - **The rest of the world (`ROW`)** has no socio-economic accounts, so it has no labour figure under either measure.
 - **China (`CHN`)** has no hours worked by employees in the SEA. Under `labor="compensation"` China has data.
 
-A unit without a figure gets no labour input, and `unit_extra["labor_observed"]` is 0.0 for it (1.0 for every other unit). Such a unit produces without labour in this economy. Any result that counts labour, such as a labour total or a labour-minimising plan, treats its output as free. Decide how your study handles those units before you draw conclusions, and say so in the paper.
+A unit without a figure gets no labour input, and `unit_extra["labor_observed"]` is 0.0 for it (1.0 for every other unit). Such a unit produces without labour in this economy, so any result that counts labour treats its output as free. Examples are a labour total or a labour-minimising plan.
+
+Decide how your study handles those units before you draw conclusions, and say so in the paper.
+
+<details>
+<summary>Optional: compensation of employees instead of hours</summary>
 
 For compensation of employees, save this as `wiod_compensation.py`:
 
@@ -248,6 +317,11 @@ labour commodities: 43
 compensation of employees in Germany, million US$: 1969898.5
 ```
 
+</details>
+
+<details>
+<summary>Optional: hiding the two warnings</summary>
+
 To hide the two warnings once you have read them, add these lines before `load_wiod`:
 
 ```python
@@ -258,7 +332,14 @@ warnings.simplefilter("ignore", WiodLaborGap)
 warnings.simplefilter("ignore", WiodUnproducedInputs)
 ```
 
+</details>
+
 ### Errors you may meet
+
+A wrong argument or a missing file stops `load_wiod` with a `ValueError` that names the fix.
+
+<details>
+<summary>The five errors, what their last line says, and the fix</summary>
 
 | What you did | What the last line of the error says | Fix |
 |---|---|---|
@@ -270,9 +351,13 @@ warnings.simplefilter("ignore", WiodUnproducedInputs)
 
 `LoadError` is a kind of `ValueError`, so code that catches `ValueError` catches it too. Import it with `from demplan import LoadError`.
 
+</details>
+
 ## The observed plan
 
-`table.observed` is an `AllocatedPlan` ([allocated plan](Glossary#allocated-plan)): a plan whose consumption is what was handed out, not what anybody asked for ([Tutorial: Reading a plan](Tutorial-Reading-A-Plan) explains the two kinds). Its fields are the table's flows:
+`table.observed` is an `AllocatedPlan` ([allocated plan](Glossary#allocated-plan)): a plan whose consumption is what was handed out, not what anybody asked for. [Tutorial: Reading a plan](Tutorial-Reading-A-Plan) explains the two kinds.
+
+Its fields are the table's flows:
 
 | Plan field | From the table |
 |---|---|
@@ -340,23 +425,48 @@ the budget difference needs a price, income per consumer unit and total expendit
 
 Read it as follows:
 
-- **Supply minus use is zero for every produced commodity**, to within rounding. In an input-output table each product's intermediate and final use add up to its gross output, and the loader keeps that identity for every product that has a producing unit. `produced` marks those commodities: `economy.output_commodity` lists the commodity of every output entry.
-- **The two products without a producing unit show a gap.** Their purchases by units are not input entries, so the observed plan's use of them is their final demand alone, which is negative. Their supply is 0, so supply minus use is the size of that negative final demand: 6,992.5 million US$ for `ROW M73`, the same amount as the purchases filed in `unproduced_input_use`.
-- **2,109 consumption entries are negative**: 54 in fixed capital formation and 2,055 in inventory changes. They are data, not errors. A negative inventory change means the year drew on stocks built up before.
+- **Supply minus use is zero for every produced commodity**, to within rounding.
+- **The two products without a producing unit show a gap**: 6,992.5 million US$ for `ROW M73`, the same amount as the purchases filed in `unproduced_input_use`.
+- **2,109 consumption entries are negative**: 54 in fixed capital formation and 2,055 in inventory changes. They are data, not errors.
 - **No budget difference.** The table records quantities in money but no prices, incomes or expenditures of consumer units, so the report says what is missing instead of printing a number.
 
-**Warning.** Every quantity in this economy is money: millions of US dollars at the year's prices. "One unit of steel" means one million dollars' worth. A procedure written for physical quantities runs on it without complaint, and you have to decide whether its results mean anything in money terms.
+<details>
+<summary>Why each of these holds</summary>
+
+**Produced commodities balance.** In an input-output table each product's intermediate and final use add up to its gross output, and the loader keeps that identity for every product that has a producing unit. `produced` marks those commodities: `economy.output_commodity` lists the commodity of every output entry.
+
+**The gap on the two products.** Their purchases by units are not input entries, so the observed plan's use of them is their final demand alone, which is negative. Their supply is 0, so supply minus use is the size of that negative final demand.
+
+**Negative entries.** A negative inventory change means the year drew on stocks built up before.
+
+</details>
+
+> [!WARNING]
+> Every quantity in this economy is money: millions of US dollars at the year's prices. "One unit of steel" means one million dollars' worth. A procedure written for physical quantities runs on it without complaint, and you have to decide whether its results mean anything in money terms.
 
 ## A first comparison with the observed plan
 
-A procedure's plan and the observed plan describe the same economy, so `compare_plans` can set them side by side. This section runs the reference solution as the procedure: the plan that meets a declared final demand with the fewest hours of labour ([Tutorial: Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) introduced it). `ReferenceProcedure(objective)` wraps the reference solution in the shape of a coordination procedure, an object with a `solve(economy, seed)` method, so that `run` can run it like any other procedure and attach its round count, time and difference report. The linear program makes no random choices, so it ignores the seed.
+A procedure's plan and the observed plan describe the same economy, so `compare_plans` can set them side by side.
+
+This section runs the reference solution as the procedure: the plan that meets a declared final demand with the fewest hours of labour. [Tutorial: Comparing with the reference solution](Tutorial-Comparing-With-The-Reference-Solution) introduced it.
+
+`ReferenceProcedure(objective)` wraps the reference solution in the shape of a coordination procedure, an object with a `solve(economy, seed)` method. `run` can then run it like any other procedure and attach its round count, time and difference report. The linear program makes no random choices, so it ignores the seed.
 
 Two statements are yours to make before the program can run:
 
 1. **Negative final demand.** A floor on final consumption cannot be negative. This script meets at least the positive part of final demand, and treats each inventory draw-down as a stock available this year without production: it adds the drawn-down amount to the commodity's endowment.
 2. **What counts as cost.** Hours worked by employees, in the 42 economies that have them.
 
-Without the first statement the program has no solution. Each economy's labour endowment is the hours its employees worked in 2014, and the observed plan uses all of them. With the negative final demand cut to zero and no endowment in its place, the goods the table drew from stocks have to be produced this year. That needs more hours than the endowments hold, and `reference_solution` stops with `demplan.reference.ReferenceInfeasible: the reference program for minimize_labor has no optimum: The problem is infeasible.` followed by the solver's status in brackets.
+Without the first statement the program has no solution.
+
+<details>
+<summary>Why the program is infeasible without the first statement</summary>
+
+Each economy's labour endowment is the hours its employees worked in 2014, and the observed plan uses all of them. With the negative final demand cut to zero and no endowment in its place, the goods the table drew from stocks have to be produced this year. That needs more hours than the endowments hold.
+
+`reference_solution` then stops with `demplan.reference.ReferenceInfeasible: the reference program for minimize_labor has no optimum: The problem is infeasible.` followed by the solver's status in brackets.
+
+</details>
 
 Save this as `wiod_compare.py`:
 
@@ -434,10 +544,25 @@ consumption not compared: the two plans' consumption columns name different comm
 What the numbers say:
 
 - **The hours agree.** With fixed coefficients and exactly one producer per product, meeting the table's final demand leaves no choice about how much to produce. The reference plan and the observed plan need the same labour, up to the solver's rounding.
-- **The largest relative difference is 1.35%.** `compare_plans` reports, for each field, the largest `|a − b| / max(|a|, |b|)` over all entries. The linear-programming solver stops once every constraint holds to within a small absolute tolerance, and on the smallest industries that tolerance is a noticeable share of output: the 1.35% sits on an industry whose output is about 1.2 million US$. The largest absolute gap in the whole plan is 0.22 million US$. Look at both numbers before you read a relative difference as a finding.
+- **The largest relative difference is 1.35%**, on a small industry. The largest absolute gap in the whole plan is 0.22 million US$. Look at both numbers before you read a relative difference as a finding.
 - **Consumption is not compared.** The reference plan has one consumption column per commodity with a positive floor, the observed plan one per commodity, so their columns name different commodities.
 
-This comparison checks the setup rather than a mechanism: a procedure that makes no choices reproduces the table. A procedure that makes choices, such as your own from [Tutorial: Writing your own procedure](Tutorial-Writing-Your-Own-Procedure), runs on the same economy in the same way, and `compare_plans` then measures how far its choices move the plan from the recorded one.
+<details>
+<summary>Where the 1.35% comes from</summary>
+
+`compare_plans` reports, for each field, the largest
+
+```math
+\frac{\lvert a - b\rvert}{\max(\lvert a\rvert, \lvert b\rvert)}
+```
+
+over all entries.
+
+The linear-programming solver stops once every constraint holds to within a small absolute tolerance. On the smallest industries that tolerance is a noticeable share of output: the 1.35% sits on an industry whose output is about 1.2 million US$.
+
+</details>
+
+This comparison checks the setup rather than a mechanism: a procedure that makes no choices reproduces the table. A procedure that makes choices, such as your own from [Tutorial: Writing your own procedure](Tutorial-Writing-Your-Own-Procedure), runs on the same economy in the same way. `compare_plans` then measures how far its choices move the plan from the recorded one.
 
 ## Limits of this data
 

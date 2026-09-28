@@ -1,97 +1,91 @@
 # Limitations of existing implementations
 
-This page lists where the published participatory planning simulations of Hahnel, Szczepanczyk
-and Weisdorf are incomplete or disagree with each other: the published texts, the published
-tables, and two of the public implementations, `pequod-cljs` and `pequod-plus`. Each entry gives
-what was observed, where it is (repository, file, line and commit, or page), what it affects, and
-how to check it.
+This page lists nine places where the published participatory planning simulations of Hahnel,
+Szczepanczyk and Weisdorf are incomplete or disagree with each other. Each entry can be rerun with
+a script in [`research/upstream/`](https://github.com/enshulv/demplan/tree/master/research/upstream).
 
-Every entry can be checked by running a script in
-[`research/upstream/`](https://github.com/enshulv/demplan/tree/master/research/upstream). The
-checks use upstream's own artefacts wherever possible: the output files the authors committed,
-their programs built from their own `project.clj` in Docker, and their functions called directly.
-Every upstream file is pinned by commit and checked by sha256, every check runs one control that
-should agree and one that should not, and no upstream code is copied into demplan's repository.
-The outputs quoted below are excerpts of those scripts' output, unchanged.
-
-## Reproducing these entries yourself
-
-Step-by-step guides take you through each check: what to install, the command to type, and what
-every part of the output means, including which lines are the controls. No knowledge of Clojure
-or of the upstream code is needed. Start with the setup page; after that the guides can be
-followed in any order.
-
-| Guide | Entries | Needs | Run time |
+| # | Finding | In | Check it |
 |---|---|---|---|
-| [Setup](Reproducing-Limitations-Setup) | all | Python 3.11 or newer, git; 4.0 GB of downloads | 15 to 30 min, plus the downloads |
-| [The output files](Reproducing-Limitations-Output-Files) | 1, 2 | the setup | 10 s |
-| [Rules and numbering](Reproducing-Limitations-Rules-And-Numbering) | 1, 3 | the setup | 2 min, then 1 to 11 min |
-| [Effort](Reproducing-Limitations-Effort) | 7 | the setup | 1 to 2 min |
-| [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus) | 4, 5, 6, 7 | the setup and Docker | 4 to 7 min, plus 10 to 15 min to build the first time |
-| [pequod-cljs in Docker](Reproducing-Limitations-Pequod-Cljs) | 1, 9 | the setup and Docker with 8 GB of memory | about 20 min |
-| [Repository history](Reproducing-Limitations-History) | 8, 9 | the setup | 7 to 9 min, after cloning about 1 GB |
+| [1](#1-no-published-text-states-the-price-update-rule-the-published-runs-used) | No published text states the price rule the published runs used | book, slides, paper | [Rules and numbering](Reproducing-Limitations-Rules-And-Numbering) |
+| [2](#2-four-cells-of-the-books-tables-differ-from-the-programs-output) | Four cells of the book's tables differ from the program's output | book | [The output files](Reproducing-Limitations-Output-Files) |
+| [3](#3-the-numbering-of-the-books-experiments-is-not-stated) | The book does not say which data file each experiment used | book | [Rules and numbering](Reproducing-Limitations-Rules-And-Numbering) |
+| [4](#4-pequod-plus-consumer-demand-for-private-and-public-goods-is-not-separated-by-commodity) | Each good's supply is compared with the demand for its whole category | `pequod-plus` | [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus) |
+| [5](#5-pequod-plus-the-step-multiplier-is-one-signed-mean-per-category) | Each good's step follows its category's mean imbalance | `pequod-plus` | [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus) |
+| [6](#6-pequod-plus-solution-5-does-not-return-the-optimum-of-the-councils-with-five-inputs) | Councils with five inputs do not get their optimum | `pequod-plus` | [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus) |
+| [7](#7-pequod-cljs-and-pequod-plus-the-effort-of-councils-with-8-or-10-inputs-has-two-terms-of-the-wrong-sign) | The effort of councils with 8 or 10 inputs is far below the optimum | both programs | [Effort](Reproducing-Limitations-Effort) |
+| [8](#8-pequod-plus-the-run-log-does-not-cover-the-published-data) | No logged run uses the published data | `pequod-plus` | [Repository history](Reproducing-Limitations-History) |
+| [9](#9-no-timing-is-recorded-for-the-runs-behind-the-book) | No timing is recorded for the runs behind the book | `pequod-cljs` | [Repository history](Reproducing-Limitations-History) |
 
-The quickest start is the output files guide: 10 seconds, no Docker. A reference of every
-script's options is in
-[`research/upstream/README.md`](https://github.com/enshulv/demplan/blob/master/research/upstream/README.md).
-
-Line numbers refer to the stated commit. They go stale as the repositories change; the commit
-does not.
-
-## Sources
-
-| Short name | Source | Version cited |
-|---|---|---|
-| the book | Hahnel, R. (2021). *Democratic Economic Planning.* Routledge. Chapter 9 | pages as printed |
-| the slides | Hahnel, R., Szczepanczyk, M., and Weisdorf, M. (2020). *Computer Simulation Experiments of Participatory Annual Planning.* Systems Science Noon Seminar, 4 December 2020 | slide numbers |
-| the paper | Szczepanczyk, M. (2023). Pseudocode and algorithms for computer simulations of democratically planned economies. *Journal of Information Economics* 1(3) | pages of the author's version, <http://www.szcz.org/img/jie-paper-2023.pdf> |
-| `pequod-cljs` | <https://github.com/msszczep/pequod-cljs>, the program the book's note 7 to chapter 9 (p. 192) names | `src/clj/pequod_cljs/csvgen.clj` at `71e44d3` (2020-06-23); output files at `df6dc57` (2020-06-23) |
-| `pequod-plus` | <https://github.com/msszczep/pequod-plus>, branch `db` | `44a6d08` (2026-08-26); `44d8c15` (2026-09-12), the head of `db` on 2026-09-28; for the code committed when the author's timed runs were made, `10da5d2` (2026-03-22), whose `util.cljc` and `csvgen.clj` are unchanged since `0d2506d` (2026-01-18) |
-| the data | `dep1ex01` to `dep1ex40`, <https://www.szcz.org/depexperiments/> | as downloaded |
+To rerun the checks, start with [Setup](Reproducing-Limitations-Setup). The quickest one is
+[The output files](Reproducing-Limitations-Output-Files): 10 seconds, no Docker. What each guide
+needs is under [Running the checks](#running-the-checks), and the short names used below are
+under [Sources](#sources).
 
 ## 1. No published text states the price-update rule the published runs used
 
-**Observation.** `pequod-cljs` computes each commodity's step in round k as
+`pequod-cljs`, the program behind the book, computes each commodity's step in round $`k`$ as
 
-`w_k = max(0.001, min(v_{k−1}, 0.25) · (1.05 − 0.5^{v_k}))`, with `v_{−1} = 0.25`,
+```math
+w_k = \max\bigl(0.001,\ \min(v_{k-1},\ 0.25)\cdot(1.05 - 0.5^{v_k})\bigr), \qquad v_{-1} = 0.25
+```
 
-where `v` is the commodity's relative imbalance `|2(s − d)| / (s + d)`, the definition the paper's pseudocode gives (p. 10); the book and the paper's p. 7 call it the "percentage excess supply" without a formula. The multiplier is the **previous** round's
-imbalance, capped at 0.25; the exponent is this round's, uncapped; the step has a floor of 0.001.
-The published texts each give part of this:
+where $`v`$ is the commodity's relative imbalance. The multiplier is the **previous** round's
+imbalance, and the step has a floor. The book, the slides and the paper each state part of this
+rule. The lag is the part that moves the published round counts: with the rule as printed in the
+book, the first round below 5% matches the program's output in 8 of the 40 experiments; with the
+program's rule, in all 40.
+
+<details>
+<summary>Evidence: what each text says, the code, the measurements</summary>
+
+**The definition of $`v`$.** With supply $`s`$ and demand $`d`$,
+
+```math
+v = \frac{\lvert 2(s - d)\rvert}{s + d},
+```
+
+the definition the paper's pseudocode gives (p. 10). The book and the paper's p. 7 call it the "percentage excess supply" without a formula.
+In the rule, the multiplier is the previous round's imbalance capped at 0.25; the exponent is this
+round's, uncapped.
+
+**What each published text says.**
 
 - The book, p. 181: "for any v > 0.25 we substituted 0.25 for v where it first appears in the
   price adjustment formula, but not where it appears as an exponent". It states where the cap
-  applies. It does not state that the multiplying `v` is the previous round's, or the floor.
-- The slides, slide 5: "w = v(1.05 − 0.5ᵛ) except when v > 0.25", without saying what happens
-  then. The paper, p. 7: "except when v > 0.25 then v = 0.25"; read literally, that caps `v` in
-  both places it appears, which is not what the program does.
+  applies. It does not state that the multiplying $`v`$ is the previous round's, or the floor.
+- The slides, slide 5: "$`w = v(1.05 - 0.5^v)`$ except when $`v \gt 0.25`$", without saying what
+  happens then. The paper, p. 7: "except when v > 0.25 then v = 0.25"; read literally, that caps
+  $`v`$ in both places it appears, which is not what the program does.
 - The paper, p. 10 (pseudocode): "Multiply this price adjustment (termed a price delta) to the
   corresponding price adjustment of the previous round and take its absolute value. Then take the
   smaller of this product and the price adjustment just computed. Return this result or 0.001
   whichever is larger." It states the lag and the floor. It does not say which previous-round
   quantity "the corresponding price adjustment" is; the program shows it is the capped imbalance.
 
-**Where.** `pequod-cljs`, `csvgen.clj` at `71e44d3`: line 164 (every commodity's stored
-imbalance starts at 0.25); lines 646–647 (`get-deltas`: the floor of 0.001 and the product with
-the stored value); line 718 (the base `1.05 − 0.5^v` from this round's surplus); lines 787–798
-(`update-pdlist`: the stored value is the imbalance capped at 0.25); lines 890–894 (the price
-update receives the stored list from the previous round); lines 899 and 925 (the new list is
-computed after the update and stored for the next round).
+**Where in the code.** `pequod-cljs`, `csvgen.clj` at `71e44d3`:
 
-**Effect.** Every row of the program's output files `dep1ex61.csv` to `dep1ex100.csv` (commit
-`df6dc57`) records each commodity's supply, demand and step. Recomputed from the same row's supply
-and demand, the recorded steps follow the program's rule to within 2.2 × 10⁻¹⁵ relative error in
-all 575,500 cells; under the rule as printed in the book the relative error reaches 77, and under
-the rule as printed in the paper 51. `csvgen.clj` at `71e44d3`, run unchanged on the book's
-experiment 1, prints the first 12 rounds of `dep1ex61.csv` byte for byte; with only the step
-replaced by the book's rule (line 719) or the paper's (lines 718 and 719), the steps differ from
-round 1.
+- line 164: every commodity's stored imbalance starts at 0.25;
+- lines 646–647: `get-deltas`, the floor of 0.001 and the product with the stored value;
+- line 718: the base $`1.05 - 0.5^{v}`$ from this round's surplus;
+- lines 787–798: `update-pdlist`, the stored value is the imbalance capped at 0.25;
+- lines 890–894: the price update receives the stored list from the previous round;
+- lines 899 and 925: the new list is computed after the update and stored for the next round.
 
-With demplan's councils on dep1ex01 to 05, cold start, first round with every imbalance below 5%:
+**The output files follow the program's rule.** Every row of the program's output files
+`dep1ex61.csv` to `dep1ex100.csv` (commit `df6dc57`) records each commodity's supply, demand and
+step. Recomputed from the same row's supply and demand, the recorded steps follow the program's
+rule to within 2.2 × 10⁻¹⁵ relative error in all 575,500 cells; under the rule as printed in the
+book the relative error reaches 77, and under the rule as printed in the paper 51. `csvgen.clj`
+at `71e44d3`, run unchanged on the book's experiment 1, prints the first 12 rounds of
+`dep1ex61.csv` byte for byte; with only the step replaced by the book's rule (line 719) or the
+paper's (lines 718 and 719), the steps differ from round 1.
+
+**Round counts under each rule.** demplan's councils on dep1ex01 to 05, cold start, first round
+with every imbalance below 5%:
 
 | Rule | Rounds |
 |---|---|
-| As printed in the book: this round's `v`, capped where it multiplies | 11, 11, 10, 11, 11 |
+| As printed in the book: this round's $`v`$, capped where it multiplies | 11, 11, 10, 11, 11 |
 | As printed in the paper (p. 7), with the cap applied to both occurrences | 14, 13, 13, 14, 13 |
 | The program's rule | 12, 12, 12, 12, 12 |
 | The book, Table 9.1, experiments 1 to 5 | 12, 12, 12, 12, 12 |
@@ -100,11 +94,11 @@ With the program's rule, the worst imbalance of every round matches the program'
 within 1.9 × 10⁻¹² percentage points, in all 40 experiments; with the book's rule as printed, the
 first round below 5% matches the output in 8 of the 40 experiments, and with the paper's in 2.
 Adding the floor of 0.001 to either printed rule changes the round count of none of the 40
-experiments: of the omissions, the lag is the one that moves the published counts. An
-implementation written from any one of the published texts reproduces the published round counts
-only if it resolves the omissions the same way the program does.
+experiments. An implementation written from any one of the published texts reproduces the
+published round counts only if it resolves the omissions the same way the program does.
 
-**Check.** `python research/upstream/check_outputs.py` recomputes the recorded steps (no demplan):
+**Script output.** `python research/upstream/check_outputs.py` recomputes the recorded steps (no
+demplan):
 
 ```
 rule                               year    cells   max error                 recorded               computed   where
@@ -145,20 +139,35 @@ the next one:
   program rule vs next experiment's file           2.217e+01 (#28)     1.548e+00 (#24)      23/40           30/40    
 ```
 
+</details>
+
+Check it: [Rules and numbering](Reproducing-Limitations-Rules-And-Numbering) ·
+[The output files](Reproducing-Limitations-Output-Files) ·
+[pequod-cljs in Docker](Reproducing-Limitations-Pequod-Cljs)
+
 ## 2. Four cells of the book's tables differ from the program's output
 
-**Observation.** The program's output files `dep1ex61.csv` to `dep1ex100.csv` (`pequod-cljs`,
-commit `df6dc57`) hold the per-round results of the runs behind the book's tables (entry 3). The
-printed tables differ from them in four cells:
+The printed Tables 9.2 and 9.4 differ from the output of the program behind them in four cells.
+The book's own text follows the output: its means of 19.2 and 6.575 are the output's, not the
+printed tables'. A reproduction compared with the printed tables therefore shows differences
+that are not in the procedure.
 
 | Table | Experiment | Printed | Program's output |
 |---|---|---|---|
-| 9.2, first round with every imbalance below 3% | 2 | 19 | 20 (`dep1ex62.csv`) |
-| 9.2 | 3 | 20 | 19 (`dep1ex63.csv`) |
-| 9.2 | 38 | 19 | 18 (`dep1ex98.csv`: worst imbalance 2.9992% in round 18) |
-| 9.4, year two, first round with every imbalance below 5% | 16 | 5 | 7 (`dep1ex76.csv`) |
+| 9.2, first round with every imbalance below 3% | 2 | 19 | 20 |
+| 9.2 | 3 | 20 | 19 |
+| 9.2 | 38 | 19 | 18 |
+| 9.4, year two, first round with every imbalance below 5% | 16 | 5 | 7 |
 
-The book's text follows the output, not the printed tables:
+<details>
+<summary>Evidence: the output files, the book's text, the other tables</summary>
+
+**The output files.** `dep1ex61.csv` to `dep1ex100.csv` (`pequod-cljs`, commit `df6dc57`) hold
+the per-round results of the runs behind the book's tables (entry 3). The four cells come from
+`dep1ex62.csv`, `dep1ex63.csv`, `dep1ex98.csv` (worst imbalance 2.9992% in round 18) and
+`dep1ex76.csv`.
+
+**The book's text follows the output, not the printed tables.**
 
 - p. 179: "On average, it took 19.2 iterations … which is 7.35 more iterations than the 11.85".
   The output's 40 values sum to 768, a mean of 19.2, and 19.2 − 11.85 = 7.35. The printed Table
@@ -169,19 +178,18 @@ The book's text follows the output, not the printed tables:
 
 The slides (slide 7) and the paper (p. 12) give 6.5 for the same figure.
 
-The GDP column of Table 9.4 equals the growth computed from the output as note 15 describes
-(p. 193), **truncated** to three decimals, in all 40 experiments; rounded, it equals it in 25.
-Tables 9.1 and 9.5 equal the output in all 40 experiments. The repository does not show at which
-step the four cells changed.
+**The other tables.** The GDP column of Table 9.4 equals the growth computed from the output as
+note 15 describes (p. 193), truncated to three decimals, in all 40 experiments; rounded, it
+equals it in 25. Tables 9.1 and 9.5 equal the output in all 40 experiments. The repository does
+not show at which step the four cells changed. Table 9.6 cannot be checked this way: its output
+files (`dep2ex61` to `dep2ex100`) are not in the repository.
 
-**Effect.** A reproduction compared with the printed tables shows differences that are not in
-the procedure: with the program's rule, demplan matches the output in all four cells and so
-differs from the print. The mean of Tables 9.2 and 9.4 depends on whether the text or the table
-is taken. Table 9.6 cannot be checked this way: its output files (`dep2ex61` to `dep2ex100`) are
-not in the repository.
+**Effect on a reproduction.** With the program's rule, demplan matches the output in all four
+cells and so differs from the print. The mean of Tables 9.2 and 9.4 depends on whether the text
+or the table is taken.
 
-**Check.** `python research/upstream/check_outputs.py` reads each output file and sets it against
-the tables as printed:
+**Script output.** `python research/upstream/check_outputs.py` reads each output file and sets it
+against the tables as printed:
 
 ```
 Cells where the printed table differs from the output: 4
@@ -201,10 +209,18 @@ Sums and means over experiments 1-40:
   printed GDP equals the output truncated to three decimals: 40 of 40; rounded half up: 25 of 40
 ```
 
+</details>
+
+Check it: [The output files](Reproducing-Limitations-Output-Files)
+
 ## 3. The numbering of the book's experiments is not stated
 
-**Observation.** The book numbers its experiments 1 to 40 and does not say which data file each
-one used. Experiment N is `dep1exNN` on the public site and `dep1ex(60+N)` in `pequod-cljs`:
+The book numbers its experiments 1 to 40 and does not say which data file each one used.
+Experiment N is `dep1exNN` on the public site and `dep1ex(60+N)` in `pequod-cljs`. Without this
+mapping, a per-experiment comparison with the book has nothing to compare against.
+
+<details>
+<summary>Evidence: how the mapping was established</summary>
 
 - For experiments 1 to 18, the public input file with its first-line namespace changed has the
   same sha256 as the LFS pointer of `dep1ex(60+N).clj` in the repository, and no other pointer.
@@ -218,11 +234,8 @@ one used. Experiment N is `dep1exNN` on the public site and `dep1ex(60+N)` in `p
   utility exponents per consumer council. None of the output files `dep1ex51.csv` to
   `dep1ex60.csv` equals any row of the book's tables in all five columns.
 
-**Effect.** Without this mapping, a per-experiment comparison with the book has nothing to
-compare against. It has to be established from the repository's files; the book does not give it.
-
-**Check.** `python research/upstream/check_inputs.py` compares every renamed archive with every
-LFS pointer:
+**Script output.** `python research/upstream/check_inputs.py` compares every renamed archive with
+every LFS pointer:
 
 ```
 Archives whose hits are exactly [60 + N] where that pointer exists and none otherwise: 40 of 40
@@ -230,10 +243,22 @@ Archives whose hits are exactly [60 + N] where that pointer exists and none othe
 
 The trajectories are compared by `check_rules.py` (entry 1).
 
+</details>
+
+Check it: [Rules and numbering](Reproducing-Limitations-Rules-And-Numbering)
+
 ## 4. `pequod-plus`: consumer demand for private and public goods is not separated by commodity
 
-**Observation.** `compute-surpluses-prices` computes supply and demand for one commodity at a
-time. Its supply branches and its input-demand branches select that commodity by its id. Its
+`pequod-plus` compares each private good's supply with the demand for all private goods
+together, and the same for public goods. The quantities, prices and surpluses a run converges to
+therefore cannot be compared with an implementation that aggregates per commodity. The book's
+tables come from `pequod-cljs`, not from `pequod-plus`.
+
+<details>
+<summary>Evidence: the code, the cost per round, the script output</summary>
+
+**What the code does.** `compute-surpluses-prices` computes supply and demand for one commodity
+at a time. Its supply branches and its input-demand branches select that commodity by its id. Its
 private-good and public-good demand branches do not: each sums the demand of every consumer
 council for every private (or public) good, and uses that one total as the demand for each
 commodity of the category. Public goods are then divided by the number of councils.
@@ -241,29 +266,28 @@ commodity of the category. Public goods are then divided by the number of counci
 path, which `-main` runs each round at `44a6d08`, does the same: the demand of every private and
 public good is the category-wide sum.
 
-**Where.** `pequod-plus` at `44a6d08`, `src/cljc/pequod_plus/util.cljc`: lines 131–137 (supply
-selected by id), lines 159–163 (private-good demand, not selected), lines 182–187 (public-good
-demand, not selected), line 319 (the full council lists passed for every commodity). The same
-branches are at lines 479–483 and 502–507 at `10da5d2`, where this in-memory path is the one
-`-main` runs each round. The SQLite path: `src/clj/pequod_plus/csvgen.clj` lines 750–751 at
+**Where in the code.** `pequod-plus` at `44a6d08`, `src/cljc/pequod_plus/util.cljc`:
+
+- lines 131–137: supply, selected by id;
+- lines 159–163: private-good demand, not selected;
+- lines 182–187: public-good demand, not selected;
+- line 319: the full council lists passed for every commodity.
+
+The same branches are at lines 479–483 and 502–507 at `10da5d2`, where this in-memory path is the
+one `-main` runs each round. The SQLite path: `src/clj/pequod_plus/csvgen.clj` lines 750–751 at
 `44a6d08` sum `demand` over all rows of `private_goods` and `public_goods` with no condition on
 `good_id`, although that column is stored (line 844) and indexed (lines 927 and 929). At
 `44d8c15` the SQLite path moved to `update-surpluses-prices-improved-db`, which uses the same
 category-wide sum (`util.cljc` line 381).
 
-**Effect.** Each private good's supply is compared with the demand for all private goods
-together, so the quantities, prices and surpluses a `pequod-plus` run converges to cannot be
-compared with an implementation that aggregates per commodity. The book's tables come from
-`pequod-cljs`, not from `pequod-plus`; demplan aggregates per commodity and reproduces the worst
-imbalance of every round of `pequod-cljs` (entry 1).
+**Cost per round.** demplan aggregates per commodity and reproduces the worst imbalance of every
+round of `pequod-cljs` (entry 1). The structure of `pequod-plus` also sets the cost of a round. At
+30,000 consumer councils and 100 goods per category, the size of the dep1ex economies, the two
+branches walk 200 × 30,000 × 100 = 6.0 × 10⁸ demand entries per round; one pass that groups
+demand by commodity would walk 6.0 × 10⁶. These operation counts are derived from the code.
 
-The same structure sets the cost of a round. At 30,000 consumer councils and 100 goods per
-category, the size of the dep1ex economies, the two branches walk 200 × 30,000 × 100 = 6.0 × 10⁸
-demand entries per round; one pass that groups demand by commodity would walk 6.0 × 10⁶. These
-operation counts are derived from the code.
-
-**Check.** `python research/upstream/docker/pequod-plus/run_all.py` builds `pequod-plus` at
-`44a6d08`, `44d8c15` and `10da5d2` in Docker and calls the program's own functions. On the
+**Script output.** `python research/upstream/docker/pequod-plus/run_all.py` builds `pequod-plus`
+at `44a6d08`, `44d8c15` and `10da5d2` in Docker and calls the program's own functions. On the
 in-memory path, with two private goods whose demands are 30 and 70:
 
 ```
@@ -293,29 +317,41 @@ public-goods         demand  100          0                       100
 
 The output is the same at `44a6d08` and `44d8c15`.
 
+</details>
+
+Check it: [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus)
+
 ## 5. `pequod-plus`: the step multiplier is one signed mean per category
 
-**Observation.** `pequod-plus` multiplies each commodity's step by one value per category of
-goods, computed by `calculate-price-deltas` as the absolute value of the category's mean surplus
-divided by the mean of its mean supply and mean demand. Surpluses of opposite sign within a
-category offset each other before the absolute value is taken. `pequod-cljs` uses one value per
-commodity.
+`pequod-plus` sets each commodity's step from the mean imbalance of its category, not from its
+own. Surpluses and shortages in a category offset each other: when they balance, every commodity
+in the category moves by the floor of 0.001, however far each is from balance. `pequod-cljs` uses
+one value per commodity.
 
-**Where.** `pequod-plus` at `44a6d08`, `src/cljc/pequod_plus/util.cljc`: lines 269–272
-(`calculate-price-deltas`), line 628 (`update-price-deltas` calls it once per category), lines
-110–115 (`get-delta`: the product, the minimum and the floor of 0.001), line 196 (the category
-value passed to `get-delta`). `pequod-cljs`, `csvgen.clj` at `71e44d3`, lines 787–798.
+<details>
+<summary>Evidence: the code and the script output</summary>
 
-**Effect.** Each commodity's step follows the average imbalance of its category, not its own. A
-commodity further from balance than its category gets a smaller step than its own imbalance would
-give, and one closer to balance a larger step. When surpluses and shortages in a category balance,
-the multiplier is zero and every commodity in the category is held at the floor of 0.001, however
-far each is from balance. The category value is a mean of quantities, so a commodity traded in
-large quantities outweighs one traded in small quantities. On both per-round paths, the in-memory
-one and the SQLite one, the step applied to every commodity is the one computed from the
-category value.
+**What the code does.** `calculate-price-deltas` computes one value per category of goods: the
+absolute value of the category's mean surplus divided by the mean of its mean supply and mean
+demand. Surpluses of opposite sign within a category offset each other before the absolute value
+is taken.
 
-**Check.** `python research/upstream/docker/pequod-plus/run_all.py`, calling
+**Where in the code.** `pequod-plus` at `44a6d08`, `src/cljc/pequod_plus/util.cljc`:
+
+- lines 269–272: `calculate-price-deltas`;
+- line 628: `update-price-deltas` calls it once per category;
+- lines 110–115: `get-delta`, the product, the minimum and the floor of 0.001;
+- line 196: the category value passed to `get-delta`.
+
+`pequod-cljs`, `csvgen.clj` at `71e44d3`, lines 787–798, keeps one value per commodity.
+
+**Effect.** A commodity further from balance than its category gets a smaller step than its own
+imbalance would give, and one closer to balance a larger step. The category value is a mean of
+quantities, so a commodity traded in large quantities outweighs one traded in small quantities.
+On both per-round paths, the in-memory one and the SQLite one, the step applied to every
+commodity is the one computed from the category value.
+
+**Script output.** `python research/upstream/docker/pequod-plus/run_all.py`, calling
 `calculate-price-deltas`, `get-delta` and `force-to-one`:
 
 ```
@@ -329,35 +365,54 @@ scenario                             commodity  supply  demand  imbalance  categ
 The script also prints the mixed cases (+20% with +5%, +20% with −5%, 10 units at +20% with 1,000
 units at −1%) and, for both per-round paths, which multiplier each applied step was computed from.
 
+</details>
+
+Check it: [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus)
+
 ## 6. `pequod-plus`: `solution-5` does not return the optimum of the councils with five inputs
 
-**Observation.** The closed-form input demand for worker councils with five inputs has, in the
-expression for the first input, a term `b3·k·log(p2)` where the corresponding expressions for
-four and six inputs have `b3·k·log(p3)`. The value it returns for the first input is not the
-council's optimum whenever the second and third input prices differ, and does not change with the
-third input's price. With that one term changed to `log(p3)`, it is the optimum.
+The closed-form input demand for worker councils with five inputs has $`\log p_2`$ in one term
+where the forms for four and six inputs have $`\log p_3`$. On dep1ex01, the first input it
+returns is between 33.9% below and 39.7% above the council's optimum. With that one term changed
+to $`\log p_3`$, it is the optimum.
 
-**Where.** `pequod-plus` at `44a6d08`, `src/clj/pequod_plus/csvgen.clj`: line 228 (`x1` of
-`solution-5`), against line 175 (`solution-4`) and line 288 (`solution-6`). The same term is in
-`util.cljc` line 215 at `10da5d2` and in `csvgen.clj` line 228 at `44d8c15`.
+<details>
+<summary>Evidence: the code, the council's problem, the script output</summary>
 
-**Effect.** The closed forms solve the worker council's problem: maximise λ·a·∏xᵢ^bᵢ·e^c − Σpᵢxᵢ −
-s·e^k over its inputs xᵢ and its effort e, with λ the price of its product. The paper states this
-well-being on p. 4 with the disutility of effort written e^f, without a coefficient; p. 8 adds `s`,
-the "coefficient for disutility of effort", and `du`, its exponent, which p. 9 passes on as `k`. The
-code maps `a`, `s`, `c` and `k` to total factor productivity, the disutility-of-effort
-coefficient, the effort elasticity and the disutility-of-effort exponent. That `pequod-plus` solves exactly this problem is shown by its own
-closed forms for 3, 4, 6, 7 and 9 inputs, which return its optimum to within 1 × 10⁻¹³ on every
-case below.
-For the 7,492 councils of dep1ex01 with five inputs, at the prices of the last round of year one
-in `pequod-cljs`'s `dep1ex61.csv`, the first input returned by `solution-5` is between 33.9% below
-and 39.7% above the optimum (median of the absolute error 8.4%, above 10% for 42.4% of the
-councils), and the council's objective falls short of its maximum by 0.27% at the median and 6.8%
-at most. At equal prices, such as the initial price of 700 for every good, the error is zero.
+**The term.** In the expression for the first input, `solution-5` has $`b_3 k \log p_2`$; the
+corresponding expressions for four and six inputs have $`b_3 k \log p_3`$. The value it returns for
+the first input is not the council's optimum whenever the second and third input prices differ,
+and does not change with the third input's price.
 
-**Check.** `python research/upstream/docker/pequod-plus/run_all.py` passes 31,409 worker councils
-to `csvgen/process-wc` and checks each result against the first-order conditions and a numerical
-maximiser (scipy), which do not use `pequod-plus` code:
+**Where in the code.** `pequod-plus` at `44a6d08`, `src/clj/pequod_plus/csvgen.clj`: line 228
+(`x1` of `solution-5`), against line 175 (`solution-4`) and line 288 (`solution-6`). The same
+term is in `util.cljc` line 215 at `10da5d2` and in `csvgen.clj` line 228 at `44d8c15`.
+
+**The problem the closed forms solve.** Over the inputs $`x_i`$ and the effort $`e`$, with
+$`\lambda`$ the price of the council's product,
+
+```math
+\max_{x,\,e}\ \ \lambda\, a \prod_i x_i^{b_i}\, e^{c} \;-\; \sum_i p_i x_i \;-\; s\, e^{k}.
+```
+
+The paper states this well-being on p. 4 with the disutility of effort written $`e^f`$, without
+a coefficient; p. 8 adds $`s`$, the "coefficient for disutility of effort", and `du`, its
+exponent, which p. 9 passes on as $`k`$. The code maps $`a`$, $`s`$, $`c`$ and $`k`$ to total
+factor productivity, the disutility-of-effort
+coefficient, the effort elasticity and the disutility-of-effort exponent. That `pequod-plus`
+solves exactly this problem is shown by its own closed forms for 3, 4, 6, 7 and 9 inputs, which
+return its optimum to within 1 × 10⁻¹³ on every case below.
+
+**Size of the error.** For the 7,492 councils of dep1ex01 with five inputs, at the prices of the
+last round of year one in `pequod-cljs`'s `dep1ex61.csv`, the first input returned by
+`solution-5` is between 33.9% below and 39.7% above the optimum (median of the absolute error
+8.4%, above 10% for 42.4% of the councils), and the council's objective falls short of its
+maximum by 0.27% at the median and 6.8% at most. At equal prices, such as the initial price of
+700 for every good, the error is zero.
+
+**Script output.** `python research/upstream/docker/pequod-plus/run_all.py` passes 31,409 worker
+councils to `csvgen/process-wc` and checks each result against the first-order conditions and a
+numerical maximiser (scipy), which do not use `pequod-plus` code:
 
 ```
 commit   cases             N   count  all_match  output    effort    x1        x2..xN    max_FOC_residual  entry_point
@@ -378,32 +433,46 @@ The same councils through `pequod-plus` built with `log-p2` replaced by `log-p3`
 
 The row for 8 inputs is entry 7.
 
+</details>
+
+Check it: [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus)
+
 ## 7. `pequod-cljs` and `pequod-plus`: the effort of councils with 8 or 10 inputs has two terms of the wrong sign
 
-**Observation.** In the closed-form effort of `solution-8` and `solution-10`, the terms
-`b_i·log k` and `b_i·log s` have a plus sign; in `solution-4` and `solution-6` the corresponding
-terms have a minus sign, and the minus sign is the one that gives the optimum. With `s·k > 1`, as
-in every council the programs generate (`s` = 1, `k` between 3 and 4), the recorded effort of
-every council with 8 or 10 inputs is below its optimum; its output and inputs are not
-affected, because they are computed before the effort and do not use it.
+In the closed-form effort for councils with 8 inputs, and in `pequod-plus` also 10, two terms
+have a plus sign where the optimum needs a minus. The recorded effort of every such council is
+far below its optimum: 92.3% to 98.7% below in `pequod-cljs`'s output. Supply, input demand and
+GDP do not read the effort, so the book's tables are not affected.
 
-**Where.** `pequod-cljs`, `csvgen.clj` at `71e44d3`: line 622 (effort of `solution-8`); the
-closed forms of `pequod-cljs` go up to 8 inputs. `pequod-plus` at `44a6d08`,
-`src/clj/pequod_plus/csvgen.clj`: lines 436 (`solution-8`) and 592 (`solution-10`), against lines
-179 (`solution-4`) and 294 (`solution-6`); the same at `44d8c15`, and at `10da5d2` in `util.cljc`
-line 415.
+<details>
+<summary>Evidence: the code, the size of the error, the script output</summary>
 
-**Effect.** In `pequod-cljs`'s output file `dep1ex61.csv`, the effort recorded for the 1,857
-councils with 8 inputs is 92.3% to 98.7% below the optimum, and equals the value the sign
+**The terms.** In `solution-8` and `solution-10`, the terms $`b_i \log k`$ and $`b_i \log s`$
+have a plus sign; in `solution-4` and `solution-6` the corresponding terms have a minus sign, and
+the minus sign is the one that gives the optimum. With $`s k \gt 1`$, as in every council the
+programs generate ($`s = 1`$, $`k`$ between 3 and 4), the recorded effort of every council with 8 or 10 inputs
+is below its optimum. Its output and inputs are not affected, because they are computed before
+the effort and do not use it.
+
+**Where in the code.**
+
+- `pequod-cljs`, `csvgen.clj` at `71e44d3`: line 622 (effort of `solution-8`); the closed forms
+  of `pequod-cljs` go up to 8 inputs.
+- `pequod-plus` at `44a6d08`, `src/clj/pequod_plus/csvgen.clj`: lines 436 (`solution-8`) and 592
+  (`solution-10`), against lines 179 (`solution-4`) and 294 (`solution-6`); the same at
+  `44d8c15`, and at `10da5d2` in `util.cljc` line 415.
+
+**Size of the error.** In `pequod-cljs`'s output file `dep1ex61.csv`, the effort recorded for the
+1,857 councils with 8 inputs is 92.3% to 98.7% below the optimum, and equals the value the sign
 change predicts to within 3.5 × 10⁻¹⁶; the output recorded for the same councils is the optimum.
 In `pequod-plus`, the effort of councils with 8 inputs is 62% to 98.7% below the optimum, and with
 10 inputs 66.5% to 89.8%. In `pequod-cljs`, supply, input demand and GDP do not read the effort
-(`csvgen.clj` lines 660–710, 846–852 and 867), so the book's tables are not affected; the effort
-enters only the `wc_<id>_effort` columns of the output files.
+(`csvgen.clj` lines 660–710, 846–852 and 867); the effort enters only the `wc_<id>_effort` columns
+of the output files.
 
-**Check.** `python research/upstream/check_effort.py` solves every worker council of dep1ex01 at
-the prices of its last proposal in `dep1ex61.csv` and compares the output and effort the program
-recorded:
+**Script output.** `python research/upstream/check_effort.py` solves every worker council of
+dep1ex01 at the prices of its last proposal in `dep1ex61.csv` and compares the output and effort
+the program recorded:
 
 ```
    N councils  match   max |z_rec/z_opt - 1|   e_rec/e_opt - 1: min     median        max  max |effort cond.|  max |e_rec/e_opt - flipped|
@@ -424,29 +493,42 @@ commit   N   count  min        median     max        max |observed - predicted_w
 44a6d08  10  100    -8.98e-01  -7.79e-01  -6.65e-01  5.55e-16
 ```
 
+</details>
+
+Check it: [Effort](Reproducing-Limitations-Effort) ·
+[pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus)
+
 ## 8. `pequod-plus`: the run log does not cover the published data
 
-**Observation.** The round-count tables in the author's log come from `ppex` experiments with
-300 to 3000 worker councils and as many consumer councils (`docs/notes.txt`, lines 9–14 and
-35–36). The eleven timed runs, 2026-01-24 to 2026-03-15, are `ppex` experiments; their wall-clock
-times are 159 min 56 s to 253 min 11 s (the `real` lines 81, 115, 138, 157, 178, 199, 219, 238,
-257, 276 and 291). No run in the log uses the `dep1ex` data. In the code those runs used, the
-experiment argument is not read: `csvgen.clj` requires `pequod-plus.ppex004` on line 2, and
-`setup` (line 80) loads `ppex004` on lines 99–100, unchanged from `04b6caf` (2025-06-16) to
-`10da5d2`; that the timed runs used the committed code is an inference. The Clojure namespace it loads, `src/clj/pequod_plus/ppex004.clj`, is not in the
+The author's run log for `pequod-plus` records round counts and eleven timed runs of 160 to 253
+minutes each, all on `ppex` test economies with 300 to 3000 councils of each kind. No run in the
+log uses the `dep1ex` data the published results were obtained on, and which economy each timed
+run used cannot be recovered from the repository.
+
+<details>
+<summary>Evidence: the log, the code the runs used, the script output</summary>
+
+**The log.** The round-count tables come from `ppex` experiments with 300 to 3000 worker councils
+and as many consumer councils (`docs/notes.txt`, lines 9–14 and 35–36). The eleven timed runs,
+2026-01-24 to 2026-03-15, are `ppex` experiments; their wall-clock times are 159 min 56 s to 253
+min 11 s (the `real` lines 81, 115, 138, 157, 178, 199, 219, 238, 257, 276 and 291).
+
+**The code those runs used.** The experiment argument is not read: `csvgen.clj` requires
+`pequod-plus.ppex004` on line 2, and `setup` (line 80) loads `ppex004` on lines 99–100, unchanged
+from `04b6caf` (2025-06-16) to `10da5d2`; that the timed runs used the committed code is an
+inference. The Clojure namespace it loads, `src/clj/pequod_plus/ppex004.clj`, is not in the
 repository's history; the repository has only the ClojureScript files
-`src/cljs/pequod_plus/ppex001.cljs` to `ppex005.cljs`. The log states a council count for one
-command only, the one the first timed run also used: "An iteration with 60,000 councils"
-(line 74, under 21 January 2026, about a run still in progress), and "a full-sized experiment
-complete, with pollutants, in exactly four hours" (line 86, under 24 January, the day of the
-first timed run). That the 60,000 councils describe the timed run is an inference.
+`src/cljs/pequod_plus/ppex001.cljs` to `ppex005.cljs`.
 
-**Effect.** No recorded run of this code uses the data the published results were obtained on,
-and which economy each timed run used cannot be recovered from the repository.
+**Council counts.** The log states a council count for one command only, the one the first timed
+run also used: "An iteration with 60,000 councils" (line 74, under 21 January 2026, about a run
+still in progress), and "a full-sized experiment complete, with pollutants, in exactly four hours"
+(line 86, under 24 January, the day of the first timed run). That the 60,000 councils describe
+the timed run is an inference.
 
-**Check.** `python research/upstream/check_history.py` clones both repositories and prints, for
-each statement in this entry, the git or text command that bears on it and its output, for
-example:
+**Script output.** `python research/upstream/check_history.py` clones both repositories and
+prints, for each statement in this entry, the git or text command that bears on it and its
+output, for example:
 
 ```
   number of ^real lines: wiki=11  found=11  equal=True
@@ -456,23 +538,32 @@ example:
   occurrences of 'dep1ex': 0
 ```
 
+</details>
+
+Check it: [Repository history](Reproducing-Limitations-History)
+
 ## 9. No timing is recorded for the runs behind the book
 
-**Observation.** `pequod-cljs` contains no wall-clock figure for any run. Its script
-`bin/bigger_csv.sh` runs each experiment under `time`, but the output was not saved in the
-repository.
+`pequod-cljs` contains no wall-clock figure for any run, so the published results carry no
+measure of what they cost to compute. Run again in Docker, year one of experiment 1 takes about
+18 to 23 minutes.
 
-**Effect.** The published results carry no measure of what they cost to compute. `csvgen.clj` at
-`71e44d3`, run in Docker on experiment 1 (OpenJDK 11.0.16, Leiningen 2.9.8 with its default JVM
-options, a Docker VM with 12 CPUs and 8 GB on a Windows laptop), takes 81 to 119 s to load the
-160 MB input and compute round 1, then 54 to 97 s per round, with a peak container memory of 2.0
-to 4.5 GiB, over three runs of `run.py` under different background load; year one, 19 rounds,
-comes to about 18 to 23 minutes.
+<details>
+<summary>Evidence: the repository search and the Docker measurements</summary>
 
-**Check.** `python research/upstream/check_history.py` searches every file in the full history of
-`pequod-cljs` for the forms a timing takes (`real`, `\d+m\d+(\.\d+)?s`, minutes, hours, seconds,
-`elapsed`), with `time lein run` as a control that has to match, and the commit messages of both
-repositories:
+**The repository.** The script `bin/bigger_csv.sh` runs each experiment under `time`, but the
+output was not saved in the repository.
+
+**The Docker measurements.** `csvgen.clj` at `71e44d3`, run in Docker on experiment 1 (OpenJDK
+11.0.16, Leiningen 2.9.8 with its default JVM options, a Docker VM with 12 CPUs and 8 GB on a
+Windows laptop), takes 81 to 119 s to load the 160 MB input and compute round 1, then 54 to 97 s
+per round, with a peak container memory of 2.0 to 4.5 GiB, over three runs of `run.py` under
+different background load; year one, 19 rounds, comes to about 18 to 23 minutes.
+
+**Script output.** `python research/upstream/check_history.py` searches every file in the full
+history of `pequod-cljs` for the forms a timing takes (`real`, `\d+m\d+(\.\d+)?s`, minutes,
+hours, seconds, `elapsed`), with `time lein run` as a control that has to match, and the commit
+messages of both repositories:
 
 ```
   blobs: 734, 2,366,462,591 bytes; text blobs searched: 734; binary blobs skipped: 0
@@ -481,18 +572,15 @@ repositories:
 
 The only matches of a timing pattern are the word "real", in `docs/pequod2-README.md`, line 27
 ("… implemented in a real economy"), and in the message of `pequod-plus` commit `a4c01b3` ("First
-real commit."); none of the 273 commit messages of `pequod-cljs` matches. `docker/pequod-cljs/run.py` prints the time and memory of each
-run.
+real commit."); none of the 273 commit messages of `pequod-cljs` matches.
+`docker/pequod-cljs/run.py` prints the time and memory of each run.
 
-## Why these gaps exist, and what demplan adds
+</details>
 
-Building a simulation that others can reproduce takes engineering work that is separate from
-the economic question it serves, and not every researcher has had the chance to learn it. That
-gap is the problem demplan exists to address, and closing it is this library's contribution to
-the field.
+Check it: [Repository history](Reproducing-Limitations-History) ·
+[pequod-cljs in Docker](Reproducing-Limitations-Pequod-Cljs)
 
-Following the usual practice with prior work, each open point above is taken up where it was
-left:
+## What demplan does about each entry
 
 | Entry | What demplan does |
 |---|---|
@@ -504,3 +592,47 @@ left:
 | 8 | All 40 published experiments are run on the published data and compared with the book's five tables |
 | 9 | Timing figures in the README state what was run, on which data, and under what load they were measured |
 | all | Each entry above has a check in `research/upstream/` that reruns it on upstream's own files and programs |
+
+## Running the checks
+
+Each guide takes you through one group of checks: what to install, the command to type, and what
+every part of the output means, including which lines are the controls. No knowledge of Clojure
+or of the upstream code is needed. Start with the setup page; after that the guides can be
+followed in any order.
+
+| Guide | Entries | Needs | Run time |
+|---|---|---|---|
+| [Setup](Reproducing-Limitations-Setup) | all | Python 3.11 or newer, git; 4.0 GB of downloads | 15 to 30 min, plus the downloads |
+| [The output files](Reproducing-Limitations-Output-Files) | 1, 2 | the setup | 10 s |
+| [Rules and numbering](Reproducing-Limitations-Rules-And-Numbering) | 1, 3 | the setup | 2 min, then 1 to 11 min |
+| [Effort](Reproducing-Limitations-Effort) | 7 | the setup | 1 to 2 min |
+| [pequod-plus in Docker](Reproducing-Limitations-Pequod-Plus) | 4, 5, 6, 7 | the setup and Docker | 4 to 7 min, plus 10 to 15 min to build the first time |
+| [pequod-cljs in Docker](Reproducing-Limitations-Pequod-Cljs) | 1, 9 | the setup and Docker with 8 GB of memory | about 20 min |
+| [Repository history](Reproducing-Limitations-History) | 8, 9 | the setup | 7 to 9 min, after cloning about 1 GB |
+
+<details>
+<summary>How the checks are built</summary>
+
+The checks use upstream's own artefacts wherever possible: the output files the authors
+committed, their programs built from their own `project.clj` in Docker, and their functions
+called directly. Every upstream file is pinned by commit and checked by sha256, every check runs
+one control that should agree and one that should not, and no upstream code is copied into
+demplan's repository. The outputs quoted on this page are excerpts of those scripts' output,
+unchanged. A reference of every script's options is in
+[`research/upstream/README.md`](https://github.com/enshulv/demplan/blob/master/research/upstream/README.md).
+
+</details>
+
+## Sources
+
+Line numbers refer to the stated commit. They go stale as the repositories change; the commit
+does not.
+
+| Short name | Source | Version cited |
+|---|---|---|
+| the book | Hahnel, R. (2021). *Democratic Economic Planning.* Routledge. Chapter 9 | pages as printed |
+| the slides | Hahnel, R., Szczepanczyk, M., and Weisdorf, M. (2020). *Computer Simulation Experiments of Participatory Annual Planning.* Systems Science Noon Seminar, 4 December 2020 | slide numbers |
+| the paper | Szczepanczyk, M. (2023). Pseudocode and algorithms for computer simulations of democratically planned economies. *Journal of Information Economics* 1(3) | pages of the author's version, <http://www.szcz.org/img/jie-paper-2023.pdf> |
+| `pequod-cljs` | <https://github.com/msszczep/pequod-cljs>, the program the book's note 7 to chapter 9 (p. 192) names | `src/clj/pequod_cljs/csvgen.clj` at `71e44d3` (2020-06-23); output files at `df6dc57` (2020-06-23) |
+| `pequod-plus` | <https://github.com/msszczep/pequod-plus>, branch `db` | `44a6d08` (2026-08-26); `44d8c15` (2026-09-12), the head of `db` on 2026-09-28; for the code committed when the author's timed runs were made, `10da5d2` (2026-03-22), whose `util.cljc` and `csvgen.clj` are unchanged since `0d2506d` (2026-01-18) |
+| the data | `dep1ex01` to `dep1ex40`, <https://www.szcz.org/depexperiments/> | as downloaded |

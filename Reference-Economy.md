@@ -1,10 +1,21 @@
 # Reference: Economy
 
-This page describes `Economy`, the one type in demplan that every procedure, loader and tool
-shares. It lists every field, every rule the library checks when you build one, the properties
-and methods, and how to change an economy from one period to the next.
+`Economy` is the one type in demplan that every procedure, loader and tool shares. This page
+lists its fields, the rules the library checks when you build one, its properties and methods,
+and how to change an economy from one period to the next.
 
 Before this page: [Reference index](Reference-Index).
+
+| Name | What it is | Section |
+|---|---|---|
+| `Economy(...)` | One period of an economy, built from named columns. | [Constructor](#constructor) |
+| `n_commodities`, `n_units`, `n_consumers`, `n_inputs`, `n_outputs` | Table sizes. | [Properties and methods](#properties-and-methods) |
+| `inputs_of(unit)` | The positions of one unit's inputs. | [Properties and methods](#properties-and-methods) |
+| `validate()` | Checks every rule again. | [Validation rules](#validation-rules) |
+| `Economy.from_arrays(mapping)` | Builds an economy from a dictionary. | [Properties and methods](#properties-and-methods) |
+| `commodity_extra`, `unit_extra`, `consumer_extra` | Named arrays for one theory or data source. | [The `extra` bags](#the-extra-bags) |
+| `SchemaError` | Raised on the first rule an economy breaks. | [Validation rules](#validation-rules) |
+| `LEONTIEF`, `COBB_DOUGLAS` | The two technology labels the library's tools read. | [Constants](#constants) |
 
 ## How to use this page
 
@@ -43,9 +54,9 @@ technology_scale, input_offsets, input_commodity, input_coefficient, output_offs
 output_commodity, output_coefficient, consumer_id, commodity_extra={}, unit_extra={},
 consumer_extra={})`
 
-Pass every argument by name. The thirteen fields before the `extra` bags have no default. The
-constructor checks the whole economy and raises `SchemaError` on the first rule it breaks (see
-[Validation rules](#validation-rules)).
+Builds one period of an economy and checks it. Pass every argument by name. The thirteen fields
+before the `extra` bags have no default. The constructor raises `SchemaError` on the first rule
+it breaks (see [Validation rules](#validation-rules)).
 
 ### Commodity table
 
@@ -60,7 +71,7 @@ constructor checks the whole economy and raises `SchemaError` on the first rule 
 |---|---|---|
 | `unit_id` | int64 array, one entry per unit | The unit's number. It must equal the row number. |
 | `technology_kind` | text, one label per unit | The name of the unit's technology. Any non-empty label is accepted. The library's own tools read two: `"leontief"` (the constant `LEONTIEF`) and `"cobb_douglas"` (the constant `COBB_DOUGLAS`). A Python list of `str` is accepted. |
-| `technology_scale` | float64 array, one entry per unit | A scale coefficient. Under Cobb-Douglas it is the `a` in `Q = a * x1**b1 * x2**b2 ...`. Every entry must be finite. |
+| `technology_scale` | float64 array, one entry per unit | A scale coefficient. Under Cobb-Douglas it is the $`a`$ in $`Q = a\, x_1^{b_1} x_2^{b_2} \cdots`$. Every entry must be finite. |
 | `input_offsets` | int64 array, one entry per unit plus one | Where each unit's inputs start and end in the two input arrays below. |
 | `input_commodity` | int64 array, one entry per input entry | Which commodity each input entry is. |
 | `input_coefficient` | float64 array, one entry per input entry | A number per input whose meaning the technology sets: under Leontief the quantity of that input per unit of output, under Cobb-Douglas the exponent. Every entry must be finite. |
@@ -85,17 +96,19 @@ constructor checks the whole economy and raises `SchemaError` on the first rule 
 
 ## The flat input and output layout
 
-A unit can have any number of inputs. Instead of a table with one column per possible input,
-the economy stores every unit's inputs one after another in two long arrays,
-`input_commodity` and `input_coefficient`, and `input_offsets` says where each unit's part
-starts. Unit `i` owns the entries from position `input_offsets[i]` up to, but not including,
-position `input_offsets[i + 1]`. Outputs use the same layout with `output_offsets`,
-`output_commodity` and `output_coefficient`.
+The economy stores every unit's inputs one after another in two long arrays, `input_commodity`
+and `input_coefficient`, and `input_offsets` says where each unit's part starts. Unit `i` owns
+the entries from position `input_offsets[i]` up to, but not including, position
+`input_offsets[i + 1]`. Outputs use the same layout with `output_offsets`, `output_commodity`
+and `output_coefficient`.
+
+This is how a unit can have any number of inputs without a table that has one column per
+possible input.
 
 The example below has six commodities (bread, cloth, a park, steel, land, labour) and four
-producing units, one per produced good. Unit 0 makes bread from steel, land and labour, so it
-owns input positions 0, 1 and 2; unit 1 makes cloth from steel and labour, positions 3 and 4;
-and so on. Each unit has one output.
+producing units, one per produced good. Each unit has one output. Unit 0 makes bread from
+steel, land and labour, so it owns input positions 0, 1 and 2; unit 1 makes cloth from steel
+and labour, positions 3 and 4; and so on.
 
 ```python
 economy = Economy(
@@ -123,9 +136,10 @@ print(economy.n_inputs, economy.n_outputs)
 9 4
 ```
 
-**Note.** `np.arange(6, dtype=np.int64)` makes the numbers 0 to 5 as 64-bit integers. Write
-`dtype=np.int64` every time: the economy refuses any other integer type, and some platforms
-make a different one by default.
+> [!NOTE]
+> `np.arange(6, dtype=np.int64)` makes the numbers 0 to 5 as 64-bit integers. Write
+> `dtype=np.int64` every time: the economy refuses any other integer type, and some platforms
+> make a different one by default.
 
 A unit with two or more output entries is a unit with [joint products](Glossary). The data
 model records no ratio between a unit's outputs and assumes none. Several tools still refuse
@@ -159,6 +173,9 @@ slice(0, 3, None)
 
 `from_arrays` takes a dictionary. It is the form the loaders hand over.
 
+<details>
+<summary>Example: the same economy built with <code>from_arrays</code></summary>
+
 ```python
 columns = {
     "period": 0,
@@ -183,24 +200,36 @@ print(same_shape.n_units)
 4
 ```
 
+The [Equality](#equality) example below uses `same_shape`.
+
+</details>
+
 ## The `extra` bags
 
-`commodity_extra`, `unit_extra` and `consumer_extra` hold named arrays. The rules:
+`commodity_extra`, `unit_extra` and `consumer_extra` hold named arrays. The library requires no
+key. The rules:
 
 - each array has one row per row of its table: its first dimension equals `n_commodities`,
   `n_units` or `n_consumers`;
 - an array may have more dimensions after the first, for example one row per consumer unit and
   one column per good;
 - an array is numeric or text. A text array holds one non-empty label per row; a Python list of
-  `str` is accepted and stored as a numpy text array. A numpy array of Python objects (dtype
-  `object`) or of bytes is refused: store labels as a list of `str`;
+  `str` is accepted and stored as a numpy text array;
+- a numpy array of Python objects (dtype `object`) or of bytes is refused: store labels as a
+  list of `str`;
 - numeric entries must be finite.
 
-The library requires no key. One key has a special shape: `consumer_extra["utility_exponent_commodity"]`
-maps the columns of the two-dimensional `consumer_extra["utility_exponent"]` to commodities.
-It is a one-dimensional int64 array with one entry per column of `utility_exponent`, each a
-commodity number in range. Every other array in a bag has the row count of its table as its
-first dimension.
+One key is the exception to the first rule: `consumer_extra["utility_exponent_commodity"]`.
+
+<details>
+<summary>The shape of <code>utility_exponent_commodity</code></summary>
+
+`consumer_extra["utility_exponent_commodity"]` maps the columns of the two-dimensional
+`consumer_extra["utility_exponent"]` to commodities. It is a one-dimensional int64 array with one
+entry per column of `utility_exponent`, each a commodity number in range. Every other array in a
+bag has the row count of its table as its first dimension.
+
+</details>
 
 The keys the dep1ex loader writes, and what they mean to the Hahnel prefab, are on
 [Reference: Loaders](Reference-Loaders) and [Reference: Hahnel prefab](Reference-Hahnel).
@@ -222,9 +251,11 @@ assignment destination is read-only
 ```
 
 This protects a comparison: a procedure cannot edit its input and leave the next procedure a
-different economy. The arrays you passed stay writeable in your own hands, so changing them
-after construction changes the economy too. Build a new economy instead, as the next section
-shows.
+different economy.
+
+> [!NOTE]
+> The arrays you passed stay writeable in your own hands, so changing them after construction
+> changes the economy too. Build a new economy instead, as the next section shows.
 
 ## Changing an economy between periods
 
@@ -254,8 +285,9 @@ The original economy is unchanged. [Reference: Running](Reference-Running) shows
 ## Equality
 
 Two economies compare equal only when they are the same object. `==` on two economies with
-identical numbers is `False`, because numpy arrays have no single true-or-false comparison. To
-test whether two economies hold the same numbers, compare their content digests with
+identical numbers is `False`, because numpy arrays have no single true-or-false comparison.
+
+To test whether two economies hold the same numbers, compare their content digests with
 `economy_digest` and `compare_economy_digests` ([Reference: Run configuration](Reference-Run-Configuration)).
 
 ```python
@@ -268,8 +300,13 @@ True False
 
 ## Validation rules
 
-The constructor, `validate()` and `dataclasses.replace` check these rules in this order and
-raise `SchemaError` at the first one broken. `SchemaError` is a subclass of `ValueError`.
+The constructor, `validate()` and `dataclasses.replace` check nine rules in order and raise
+`SchemaError` at the first one broken. `SchemaError` is a subclass of `ValueError`. Every
+`SchemaError` message the economy can raise is listed on
+[Reference: Errors](Reference-Errors#building-an-economy).
+
+<details>
+<summary>The nine rules, in the order they are checked</summary>
 
 1. A text column given as a list holds only `str`, and no label ends in a NUL character.
 2. Every column is a numpy array of the right type (int64, float64, or text) with one
@@ -289,7 +326,12 @@ raise `SchemaError` at the first one broken. `SchemaError` is a subclass of `Val
 8. Consumer table: `consumer_id` equals the row numbers.
 9. `extra` bags: the rules in [The `extra` bags](#the-extra-bags).
 
-A common first mistake is a Python list where a numeric column is expected:
+</details>
+
+<details>
+<summary>Two common first mistakes and their messages</summary>
+
+A Python list where a numeric column is expected:
 
 ```python
 try:
@@ -316,14 +358,13 @@ except SchemaError as error:
 input_offsets: must end at the input count 9, ends at 8
 ```
 
-Every `SchemaError` message the economy can raise is listed on
-[Reference: Errors](Reference-Errors#building-an-economy).
+</details>
 
 ## Constants
 
 | Name | Value | Meaning |
 |---|---|---|
 | `LEONTIEF` | `"leontief"` | Fixed input proportions: `input_coefficient` is the input per run of the unit. |
-| `COBB_DOUGLAS` | `"cobb_douglas"` | Output is `technology_scale * prod(input ** input_coefficient)`. |
+| `COBB_DOUGLAS` | `"cobb_douglas"` | Output is $`a \prod_j x_j^{b_j}`$, with $`a`$ the unit's `technology_scale`, $`x_j`$ its inputs and $`b_j`$ their `input_coefficient`. |
 
 Next: [Reference: Plan](Reference-Plan).

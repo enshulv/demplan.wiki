@@ -1,10 +1,19 @@
 # Reference: Checks and residuals
 
-This page describes the tools that report on a plan without judging it: the
-[difference reports](Glossary) of one plan (`plan_differences`) and of a run over several
-periods (`period_differences`), the two indicators (`compare_plans`, `input_use_on`), the
-technology check (`technology_margins`), and the two self-tests for a procedure
-(`check_determinism`, `check_homogeneity`).
+The names that report on a plan without judging it: [difference reports](Glossary),
+indicators, the technology check and the self-tests for a procedure.
+
+| Name | What it does |
+|---|---|
+| [`plan_differences`](#plan_differences) | What one plan leaves over or short: material balance, budget, non-negativity |
+| [`MaterialBalance`](#materialbalance), [`BudgetDifference`](#budgetdifference), [`NonNegativity`](#nonnegativity) | The three parts of a `PlanDifferences` |
+| [`period_differences`](#period_differences) | Differences over the periods of a run: cumulative resource use, consumer units, coverage |
+| [`compare_plans`](#compare_plans) | Indicator: how far two plans lie apart on each physical field |
+| [`input_use_on`](#input_use_on) | Indicator: a plan's input use added up over chosen commodities |
+| [`technology_margins`](#technology_margins) | What each unit's inputs can deliver minus what the plan records |
+| [`Technology`, `SeparableTechnology`, `Leontief`, `CobbDouglas`, `SingleOutput`, `FixedRatios`](#building-a-technology) | The pieces `technology_margins` reads units with |
+| [`check_determinism`](#check_determinism) | Self-test: does the procedure repeat given its seed? |
+| [`check_homogeneity`](#check_homogeneity) | Self-test: does the result change when the start or the unit of account changes? |
 
 Before this page: [Reference: Reference solution](Reference-Reference-Solution).
 
@@ -13,6 +22,9 @@ Before this page: [Reference: Reference solution](Reference-Reference-Solution).
 The examples run in order in one Python session. The first block rebuilds the six-commodity
 economy from [Reference: Economy](Reference-Economy) (commodities 0 to 5: bread, cloth, a
 park, steel, land, labour) and a plan for it that carries prices, incomes and expenditures.
+
+<details>
+<summary>Setup: the imports, the six-commodity economy and the plan the examples use</summary>
 
 ```python
 import dataclasses
@@ -55,16 +67,18 @@ plan = Plan(
 )
 ```
 
+</details>
+
 ## Shared rules
 
-Every report on this page states numbers and never a verdict. A difference is signed and has
-no tolerance; nothing says whether a plan passed. Where an input is missing, the number is
-`None` and a text field next to it says what is missing. The library never fills the gap
-with another quantity, 0 or `NaN`.
+Every report on this page states numbers and never a verdict:
 
-Which commodities are bads, which are resources and which `valuation` key holds the prices
-are your statements, passed as arguments. The library reads no `extra` key of the economy or
-the plan.
+- A difference is signed and has no tolerance; nothing says whether a plan passed.
+- Where an input is missing, the number is `None` and a text field next to it says what is
+  missing. The library never fills the gap with another quantity, 0 or `NaN`.
+- Which commodities are bads, which are resources and which `valuation` key holds the prices
+  are your statements, passed as arguments. The library reads no `extra` key of the economy or
+  the plan.
 
 ## `plan_differences`
 
@@ -83,11 +97,18 @@ result in `RunResult.differences`.
 **Returns** a `PlanDifferences` with three reports: `material_balance`, `budget` and
 `non_negativity`.
 
-**Raises** `TypeError` when `plan` is not a `Plan`; `SchemaError` when the plan does not fit
-the economy; `ValueError` when `bads` is not a one-dimensional int64 array of distinct
-commodity numbers in range, or when `price` names `income` or `expenditure` (registered as
-one entry per consumer unit) or an array that is not one entry per commodity. Values that are
-not finite are not refused; they carry into the result.
+**Raises**
+
+- `TypeError` when `plan` is not a `Plan`;
+- `SchemaError` when the plan does not fit the economy;
+- `ValueError` when `bads` is not a one-dimensional int64 array of distinct commodity numbers
+  in range, or when `price` names `income` or `expenditure` (registered as one entry per
+  consumer unit) or an array that is not one entry per commodity.
+
+Values that are not finite are not refused; they carry into the result.
+
+<details>
+<summary>Example: the report of the example plan at its indicative prices</summary>
 
 ```python
 report = plan_differences(economy, plan, price=INDICATIVE_PRICE)
@@ -107,6 +128,11 @@ print(dict(report.non_negativity.minimum))
 {'output': 10.0, 'input_use': 1.3, 'consumption': 15.0, 'shared_use': 0.0, 'valuation.indicative_price': 0.3}
 ```
 
+In the example, each consumer unit spends 43 on bread and cloth and 45 in all, and has an
+income of 50.
+
+</details>
+
 ### `MaterialBalance`
 
 Supply minus use per commodity. Every array has one entry per commodity.
@@ -118,9 +144,9 @@ Supply minus use per commodity. Every array has one entry per commodity.
 | `total_input_use` | `plan.total_input_use(economy)`. |
 | `total_consumption` | `plan.total_consumption(economy)`, or `None` when the plan declares consumption absent. |
 | `shared_use` | The plan's `shared_use`, or `None` when absent. |
-| `supply` | `total_output + endowment`. |
-| `use` | `total_input_use + total_consumption + shared_use`, or `None`. |
-| `difference` | `supply - use`, signed, or `None`. Positive means left over, negative means short. |
+| `supply` | $`\mathtt{total\_output} + \mathtt{endowment}`$. |
+| `use` | $`\mathtt{total\_input\_use} + \mathtt{total\_consumption} + \mathtt{shared\_use}`$, or `None`. |
+| `difference` | $`\mathtt{supply} - \mathtt{use}`$, signed, or `None`. Positive means left over, negative means short. |
 | `why_not_computed` | `None`, or the reason `use` and `difference` are `None`: the plan declares `consumption` or `shared_use` absent. |
 
 ### `BudgetDifference`
@@ -133,12 +159,9 @@ Income minus expenditure per consumer unit, read from what the mechanism filed i
 | `price_key` | The key you named with `price=`, or `None`. |
 | `income` | `valuation["income"]`, or `None`. |
 | `expenditure` | `valuation["expenditure"]`, or `None`. |
-| `difference` | `income - expenditure`, or `None` unless the price, income and expenditure are all there. |
-| `priced_consumption` | Each consumer unit's row of `consumption` valued at the declared price. `expenditure - priced_consumption` is what the unit spent outside the consumption block, such as its share of a park. `None` without a consumption block or a price. |
+| `difference` | $`\mathtt{income} - \mathtt{expenditure}`$, or `None` unless the price, income and expenditure are all there. |
+| `priced_consumption` | Each consumer unit's row of `consumption` valued at the declared price. $`\mathtt{expenditure} - \mathtt{priced\_consumption}`$ is what the unit spent outside the consumption block, such as its share of a park. `None` without a consumption block or a price. |
 | `why_not_computed` | `None`, or a sentence naming each missing piece. |
-
-In the example, each consumer unit spends 43 on bread and cloth and 45 in all, and has an
-income of 50.
 
 ### `NonNegativity`
 
@@ -153,10 +176,16 @@ The smallest value and the number of negative values of each quantity and each p
 Entry names are the plan fields `output`, `input_use`, `consumption`, `shared_use`, and
 `valuation.<key>` for each price key (`indicative_price`, `labor_value`, `shadow_price`). A
 price skips the commodities in `bads`; a quantity skips nothing. `NaN` values are ignored.
-The reasons in `not_checked` are `declared absent by the plan`,
-`unregistered valuation key: the library does not know what it holds`,
-`no entries to check` (the entry has no values, or a price has values only for bads) and
-`every entry is NaN`.
+
+The reasons in `not_checked` are:
+
+- `declared absent by the plan`;
+- `unregistered valuation key: the library does not know what it holds`;
+- `no entries to check`: the entry has no values, or a price has values only for bads;
+- `every entry is NaN`.
+
+<details>
+<summary>Example: a negative steel price, exempted by declaring steel a bad</summary>
 
 ```python
 with_negative_price = dataclasses.replace(
@@ -177,10 +206,13 @@ print(exempt.budget.why_not_computed)
 the budget difference needs a price, income per consumer unit and total expenditure per consumer unit, all filed by the mechanism in Plan.valuation; this plan has no declared price (pass price= naming the valuation key the prices are filed under; this plan carries 'carbon_tax', 'indicative_price'); no valuation['income']; no valuation['expenditure']
 ```
 
-The first line counts the negative price of steel (commodity 3). Declaring steel a bad in the
-second call exempts it. `carbon_tax` is not a key the library knows, so it is listed as not
-checked. The last line: the changed plan carries no income or expenditure, and the call named
-no price.
+- The first line counts the negative price of steel (commodity 3).
+- Declaring steel a bad in the second call exempts it.
+- `carbon_tax` is not a key the library knows, so it is listed as not checked.
+- The last line: the changed plan carries no income or expenditure, and the call named no
+  price.
+
+</details>
 
 ## `period_differences`
 
@@ -202,15 +234,21 @@ Differences over the periods of a run: `plans[t]` is the plan for `economies[t]`
 | Field | Meaning |
 |---|---|
 | `initial_endowment` | Period 0's endowment of each commodity in `resources`. |
-| `cumulative_use` | One row per period, one column per resource: input use summed over periods 0 to `t`. |
-| `resource_difference` | `initial_endowment - cumulative_use`, signed. |
+| `cumulative_use` | One row per period, one column per resource: input use summed over periods 0 to $`t`$. |
+| `resource_difference` | $`\mathtt{initial\_endowment} - \mathtt{cumulative\_use}`$, signed. |
 | `why_resources_not_computed` | `None`, or why the three fields above are `None`: no `resources` given, or the number of commodities changed between periods. |
 | `consumer_units` | The number of consumer units in each period. |
 | `consumer_unit_change` | Its change from one period to the next. |
 | `coverage` | Four `Coverage` rows, one per cross-period quantity. |
 
-Each `Coverage` row has `name`, `computed` (bool), `why_not_computed` (text or `None`) and
-`declared_constraint` (bool: whether you named it in `constraints`). The four names:
+Each `Coverage` row has four fields:
+
+- `name`;
+- `computed`: bool;
+- `why_not_computed`: text or `None`;
+- `declared_constraint`: bool, whether you named it in `constraints`.
+
+The four names:
 
 | Name | Computed | Meaning |
 |---|---|---|
@@ -219,10 +257,15 @@ Each `Coverage` row has `name`, `computed` (bool), `why_not_computed` (text or `
 | `capital_stock_non_negativity` | never | The data model has no capital stock. |
 | `stock_flow_identity` | never | The data model has no stock carried between periods. |
 
-**Raises** `ValueError` when the two sequences differ in length or are empty, when
-`resources` is not a valid declaration, or when `constraints` holds a name not in the table
-above; `TypeError` when an entry of `plans` is not a `Plan`; `SchemaError` when a plan does
-not fit its period's economy.
+**Raises**
+
+- `ValueError` when the two sequences differ in length or are empty, when `resources` is not
+  a valid declaration, or when `constraints` holds a name not in the table above;
+- `TypeError` when an entry of `plans` is not a `Plan`;
+- `SchemaError` when a plan does not fit its period's economy.
+
+<details>
+<summary>Example: two periods of the same plan, with land and labour as resources</summary>
 
 ```python
 over_time = period_differences(
@@ -244,25 +287,42 @@ capital_stock_non_negativity False False the data model has no capital stock, so
 stock_flow_identity False False the data model has no stock carried from one period to the next, so there is no identity to form
 ```
 
+</details>
+
 ## `compare_plans`
 
 **Signature:** `compare_plans(plan, other) -> PlanComparison`
 
 How far two plans lie apart on each physical field. The numbers do not depend on the argument
-order. One reason text does: for a stated plan against an allocated one, the `consumption`
-reason names the two plan types in the order you passed them.
+order.
 
 **Returns** a `PlanComparison`:
 
 | Field | Meaning |
 |---|---|
-| `max_relative_difference` | Mapping from field name to the largest `|a - b| / max(|a|, |b|)` over its entries, counting an entry where the two are equal as 0: two zeros, or the same infinity on both sides. A `NaN` in either plan makes the value `NaN`, and so does an infinity against any other value. A field with no entries compares at 0.0. |
+| `max_relative_difference` | Mapping from field name to the largest $`\lvert a - b\rvert / \max(\lvert a\rvert, \lvert b\rvert)`$ over its entries. |
 | `not_compared` | Mapping from field name to the reason it was left out: `absent from both plans`, `absent from one plan`, the message of `require_comparable` for a stated plan against an allocated one, or `the two plans' consumption columns name different commodities`. |
 
 The fields are `output`, `input_use`, `consumption`, `shared_use`, in that order.
 
 **Raises** `ValueError` when a field both plans carry has a different shape in each:
 `Plan.<field> has shape <shape> in one plan and <shape> in the other, so its entries cannot be matched`.
+
+<details>
+<summary>Edge cases: equal entries, NaN, infinity, empty fields, argument order in reason texts</summary>
+
+- An entry where the two plans are equal counts as 0: two zeros, or the same infinity on both
+  sides.
+- A `NaN` in either plan makes the value `NaN`, and so does an infinity against any other
+  value.
+- A field with no entries compares at 0.0.
+- One reason text depends on the argument order: for a stated plan against an allocated one,
+  the `consumption` reason names the two plan types in the order you passed them.
+
+</details>
+
+<details>
+<summary>Example: a plan against a copy with more bread, and against the reference solution</summary>
 
 ```python
 labour_minimum = MinimizeLabor(targets=np.array([50.0, 30.0, 10.0, 0.0, 0.0, 0.0]),
@@ -282,6 +342,8 @@ print(dict(compare_plans(plan, optimum).max_relative_difference))
 `optimum` is the reference solution's plan for the same targets; it equals the hand-built
 plan on every field.
 
+</details>
+
 ## `input_use_on`
 
 **Signature:** `input_use_on(economy, plan, commodities) -> float`
@@ -290,8 +352,13 @@ The plan's input use added up over every input entry whose commodity is in `comm
 one-dimensional int64 array of distinct commodity numbers. The labour total of a plan is
 `input_use_on(economy, plan, labour_commodities)`.
 
-**Raises** `ValueError` when `commodities` is not such an array or names a commodity out of
-range; `SchemaError` when the plan does not fit the economy.
+**Raises**
+
+- `ValueError` when `commodities` is not such an array or names a commodity out of range;
+- `SchemaError` when the plan does not fit the economy.
+
+<details>
+<summary>Example: the labour total, and the error for a plain list</summary>
 
 ```python
 print(input_use_on(economy, plan, np.array([5], dtype=np.int64)))
@@ -305,6 +372,8 @@ except ValueError as error:
 51.2
 commodities: expected a one-dimensional int64 array of commodity indices, got a list
 ```
+
+</details>
 
 ## `technology_margins`
 
@@ -320,10 +389,13 @@ margin means the plan asks for more output than the inputs can produce.
 | `plan` | `Plan` | none | The plan to check. |
 | `technologies` | mapping from label to technology, or `None` | `None` | Technologies for labels the library does not read, or replacements for `"leontief"` and `"cobb_douglas"` in this call. |
 
-The library reads two labels by itself: `"leontief"` as `SeparableTechnology("leontief",
-Leontief(), SingleOutput())` and `"cobb_douglas"` as `SeparableTechnology("cobb_douglas",
-CobbDouglas(), SingleOutput())`. A unit whose label nothing reads is not computed and is
-counted in `missing`; it is never read under a guessed technology.
+The library reads two labels by itself:
+
+- `"leontief"` as `SeparableTechnology("leontief", Leontief(), SingleOutput())`;
+- `"cobb_douglas"` as `SeparableTechnology("cobb_douglas", CobbDouglas(), SingleOutput())`.
+
+A unit whose label nothing reads is not computed and is counted in `missing`; it is never read
+under a guessed technology.
 
 **Returns** a `TechnologyReport`:
 
@@ -333,9 +405,15 @@ counted in `missing`; it is never read under a guessed technology.
 | `computed` | One bool per output entry: which entries were computed. Read-only. |
 | `missing` | Mapping from each label without a technology to the number of units carrying it. |
 
-**Raises** `SchemaError` when the plan does not fit the economy; `ValueError` when a
-technology returns a number of entries other than the unit's output entries; and whatever a
-technology raises itself, such as `SingleOutput` meeting a unit with two outputs.
+**Raises**
+
+- `SchemaError` when the plan does not fit the economy;
+- `ValueError` when a technology returns a number of entries other than the unit's output
+  entries;
+- whatever a technology raises itself, such as `SingleOutput` meeting a unit with two outputs.
+
+<details>
+<summary>Example: margins of the example plan, of too much bread, and of an unread label</summary>
 
 ```python
 print(technology_margins(economy, plan).margin)
@@ -355,6 +433,8 @@ print(technology_margins(relabelled, plan, mine).computed)
 [ True  True  True  True]
 ```
 
+</details>
+
 ### Building a technology
 
 A technology is any object with a `label` (text) and a method
@@ -366,16 +446,18 @@ joins one of each:
 
 | Piece | Side | Method | Reading |
 |---|---|---|---|
-| `Leontief()` | input | `activity(economy, plan, unit) -> float` | The smallest `input_use / input_coefficient` over the unit's inputs with a positive coefficient; infinity when no coefficient is positive. |
-| `CobbDouglas()` | input | `activity(economy, plan, unit) -> float` | `technology_scale * prod(input_use ** input_coefficient)`. |
-| `SingleOutput()` | output | `deliverable(economy, unit, activity) -> array` | The unit must have exactly one output entry; delivers `activity * output_coefficient`. Raises `ValueError` naming the unit otherwise. |
-| `FixedRatios()` | output | `deliverable(economy, unit, activity) -> array` | Every output entry delivers `activity * output_coefficient`: joint outputs in fixed proportions. Never attached to a label unless you pass it. |
+| `Leontief()` | input | `activity(economy, plan, unit) -> float` | The smallest $`\mathtt{input\_use} / \mathtt{input\_coefficient}`$ over the unit's inputs with a positive coefficient; infinity when no coefficient is positive. |
+| `CobbDouglas()` | input | `activity(economy, plan, unit) -> float` | $`\mathtt{technology\_scale} \cdot \prod_i \mathtt{input\_use}_i^{\,\mathtt{input\_coefficient}_i}`$ over the unit's inputs $`i`$. |
+| `SingleOutput()` | output | `deliverable(economy, unit, activity) -> array` | The unit must have exactly one output entry; delivers $`\mathtt{activity} \cdot \mathtt{output\_coefficient}`$. Raises `ValueError` naming the unit otherwise. |
+| `FixedRatios()` | output | `deliverable(economy, unit, activity) -> array` | Every output entry delivers $`\mathtt{activity} \cdot \mathtt{output\_coefficient}`$: joint outputs in fixed proportions. Never attached to a label unless you pass it. |
 
 `InputSide` and `OutputSide` are the names of the two half-interfaces. Write your own input
 side (a class with `activity`) or output side (a class with `deliverable`) and join it with
-one of the library's. The margin of a `SeparableTechnology` is
+one of the library's. Each method works on one unit, in plain Python.
+
+The margin of a `SeparableTechnology` is
 `outputs.deliverable(economy, unit, inputs.activity(economy, plan, unit))` minus the plan's
-output entries of the unit. Each method works on one unit, in plain Python.
+output entries of the unit.
 
 The Hahnel prefab's production function has its own technology, `hahnel.technology()`
 ([Reference: Hahnel prefab](Reference-Hahnel#production-function)).
@@ -395,12 +477,20 @@ procedure is legitimate research, and the question is whether it repeats given i
 | `seed` | int | none | The seed every run gets. |
 | `n` | int | 3 | Number of runs, at least 1. |
 
-**Returns** a `DeterminismReport` with `identical` (bool) and `differing_fields` (list of
-text): the fields on which the first disagreeing run departed from the first run. The list
-names the physical fields first, then `valuation.<key>`, then `extra.<key>`. A physical field
-one run declares absent and the other carries is named `<field> (absent from one run)`.
+**Returns** a `DeterminismReport` with two fields:
+
+- `identical`: bool;
+- `differing_fields`: list of text, the fields on which the first disagreeing run departed
+  from the first run.
+
+The list names the physical fields first, then `valuation.<key>`, then `extra.<key>`. A
+physical field one run declares absent and the other carries is named
+`<field> (absent from one run)`.
 
 **Raises** `ValueError` when `n` is below 1: `n must be at least 1, got <n>`.
+
+<details>
+<summary>Example: noise drawn from the seed repeats, noise drawn from the clock does not</summary>
 
 ```python
 class Jitter:
@@ -422,6 +512,8 @@ print(check_determinism(Jitter(use_seed=False), economy, seed=1))
 DeterminismReport(identical=True, differing_fields=[])
 DeterminismReport(identical=False, differing_fields=['output'])
 ```
+
+</details>
 
 ## `check_homogeneity`
 
@@ -447,15 +539,28 @@ Two uses:
   (prices, incomes). A procedure whose real result does not depend on the unit of account
   compares at zero.
 
-**Returns** a `HomogeneityReport`: `factor`, `rescale` (the rescaling function's name),
-`comparison` (a `PlanComparison`), `rounds` and `rounds_rescaled`, `converged` and
-`converged_rescaled` (from each run's summary, `None` without `iterate`). Which gap counts as
-homogeneous is your statement.
+**Returns** a `HomogeneityReport` with these fields:
 
-**Raises** `ValueError` before anything runs when `factor` is not a finite number above zero
-other than 1 (`factor must be a finite number above zero other than 1, got <factor>`), and
-`TypeError` when `rescale` does not return a pair
-(`rescale must return a pair (procedure, economy), got <type>`).
+- `factor`;
+- `rescale`: the rescaling function's name;
+- `comparison`: a `PlanComparison`;
+- `rounds` and `rounds_rescaled`, `converged` and `converged_rescaled`: from each run's
+  summary, `None` without `iterate`.
+
+Which gap counts as homogeneous is your statement.
+
+**Raises**
+
+- `ValueError` before anything runs when `factor` is not a finite number above zero other
+  than 1 (`factor must be a finite number above zero other than 1, got <factor>`);
+- `TypeError` when `rescale` does not return a pair
+  (`rescale must return a pair (procedure, economy), got <type>`).
+
+The Hahnel prefab ships the two rescalings for its own procedure, `scale_starting_price` and
+`scale_nominal_quantities` ([Reference: Hahnel prefab](Reference-Hahnel#homogeneity-checks)).
+
+<details>
+<summary>Example: start-independence of the gross-output iteration, starting output scaled by 10</summary>
 
 The procedure below is the gross-output iteration from
 [Reference: Running](Reference-Running#the-procedure-interface), with the starting output as
@@ -507,7 +612,6 @@ scale_start 3 3 True
 {'consumption': 'absent from both plans', 'shared_use': 'absent from both plans'}
 ```
 
-The Hahnel prefab ships the two rescalings for its own procedure, `scale_starting_price` and
-`scale_nominal_quantities` ([Reference: Hahnel prefab](Reference-Hahnel#homogeneity-checks)).
+</details>
 
 Next: [Reference: Loaders](Reference-Loaders).

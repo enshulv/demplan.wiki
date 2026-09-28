@@ -2,23 +2,44 @@
 
 This page lists every exception class demplan raises and every error message a researcher can
 meet, grouped by what you were doing when it appeared. Find your message by searching this
-page for its first few words. Each entry says what the message means and what to change.
+page for its first few words. Each entry says when the message appears and what to change.
 
 Before this page: [Reference: Run configuration](Reference-Run-Configuration).
 
+| What you were doing | Section | Raises |
+|---|---|---|
+| Building an `Economy` | [Building an economy](#building-an-economy) | `SchemaError` |
+| Building a `Plan`, checking it, reading a field | [Building or checking a plan](#building-or-checking-a-plan) | `SchemaError`, `PlanFieldAbsent`, `ValueError` |
+| Passing `resources=`, `bads=`, `commodities=`, `counted=`, `shared=` | [Declarations of commodities](#declarations-of-commodities) | `ValueError` |
+| `iterate`, `split_seed`, `run_periods` | [Running a procedure](#running-a-procedure) | `ValueError`, `TypeError`, `PeriodWarning` |
+| The reference solution, the objectives, `linearize` | [Using the reference solution](#using-the-reference-solution) | `ValueError`, `ReferenceInfeasible` |
+| `plan_differences`, `period_differences`, `compare_plans`, the checks | [Checking a plan or a procedure](#checking-a-plan-or-a-procedure) | `ValueError`, `TypeError` |
+| `load_dep1ex`, `load_wiod` | [Loading data](#loading-data) | `LoadError`, `SchemaError`, `ValueError`, `NotImplementedError`, two warnings |
+| `HahnelBook2021` and `demplan.prefabs.hahnel` | [Using the Hahnel prefab](#using-the-hahnel-prefab) | `ValueError`, `TypeError` |
+| `run_configuration`, `RunConfiguration`, the digests | [Recording a run](#recording-a-run) | `ConfigurationError` |
+
 ## How to read the tables
+
+Python shows an error as several lines ending in `ExceptionName: message`. The last line is
+the one to look up here.
 
 Text in angle brackets, such as `<column>`, stands for a value the message fills in: a column
 name, a number, a type. Everything else is the message word for word. A message that names a
 Python type (`list`, `int64`, `NoneType`) tells you what you passed; the fix is usually to
-build that argument as the type the message expected. `<a/an>` is the article that goes with
-the type name that follows: `a list`, `an int`.
+build that argument as the type the message expected.
+
+<details>
+<summary>Articles, plurals and shortened messages</summary>
+
+`<a/an>` is the article that goes with the type name that follows: `a list`, `an int`.
 
 A count in a message agrees with its noun. The tables write the plural (`<n> rows`,
 `<n> entries`); when the count is 1 the message says `1 row` or `1 entry`.
 
-Python shows an error as several lines ending in `ExceptionName: message`. The last line is
-the one to look up here.
+In the messages shortened with `...`, the full text explains the rule in more words; the
+start is enough to find it here.
+
+</details>
 
 ## Exception classes
 
@@ -46,6 +67,9 @@ Every demplan error class above except `ReferenceInfeasible` is a `ValueError`, 
 catches a breach of the data model wherever it was found: in `Economy(...)`, in a plan check,
 or in a file a loader read.
 
+<details>
+<summary>Check: each class's parents as Python reports them</summary>
+
 ```python
 import demplan
 
@@ -66,6 +90,8 @@ demplan.periods PeriodWarning -> UserWarning, Warning, Exception, BaseException
 demplan.io WiodLaborGap -> UserWarning, Warning, Exception, BaseException
 demplan.io WiodUnproducedInputs -> UserWarning, Warning, Exception, BaseException
 ```
+
+</details>
 
 ## Building an economy
 
@@ -148,6 +174,9 @@ Inside the reference solution the argument is named after the objective, for exa
 
 ## Running a procedure
 
+Raised by `iterate`, `split_seed` and `run_periods`. `run` passes on whatever your `solve`
+raises, unchanged.
+
 | Message | Exception | Meaning and fix |
 |---|---|---|
 | `max_rounds must be at least 1, got <n>` | `ValueError` | `iterate` needs a round cap of 1 or more. |
@@ -159,12 +188,15 @@ Inside the reference solution the argument is named after the objective, for exa
 | `next_procedure returned <type> after period <i>, expected an object with a callable solve method` | `TypeError` | Your `next_procedure` must return a procedure. |
 | `advance returned an economy with period <p>, expected <q>; pass check_period=False to silence this warning` | `PeriodWarning` (warning) | Your evolution rule did not move `period` on by one. Set `period=economy.period + 1` in `dataclasses.replace`. |
 
-`run` passes on whatever your `solve` raises, unchanged.
-
 ## Using the reference solution
 
 `reference_solution`, `ReferenceProcedure`, the objectives, `linearize` and the tools in
 `demplan.tools`. `ValueError` unless noted.
+
+`<label>` is `weights`, `targets` or `counted` for the library's objectives, and
+`<objective>: weights`, `<objective>: final_demand_lower_bound` or
+`<objective>: counted_commodities` when the reference solution checks an objective, yours or
+the library's.
 
 | Message | Meaning and fix |
 |---|---|
@@ -185,12 +217,11 @@ Inside the reference solution the argument is named after the objective, for exa
 | `linearize: unit <unit> has negative output <value>, which has no reading as a technology` | The anchor plan has a negative output. |
 | `linearize: unit <unit> produced <output> while drawing <input> of commodity <c>, a ratio too large for a float64 coefficient` | An almost-idle unit used a large input. Drop it or give it coefficients of your own. |
 
-`<label>` is `weights`, `targets` or `counted` for the library's objectives, and
-`<objective>: weights`, `<objective>: final_demand_lower_bound` or
-`<objective>: counted_commodities` when the reference solution checks an objective, yours or
-the library's.
-
 ## Checking a plan or a procedure
+
+`plan_differences`, `period_differences`, `technology_margins` and `input_use_on` also raise
+the `SchemaError` messages of [Building or checking a plan](#building-or-checking-a-plan) when a
+plan does not fit its economy.
 
 | Message | Exception | Raised by | Meaning and fix |
 |---|---|---|---|
@@ -206,10 +237,6 @@ the library's.
 | `rescale must return a pair (procedure, economy), got <type>` | `TypeError` | `check_homogeneity` | Your rescaling function must `return procedure, economy`. |
 | `unit <unit> has <n> output entries, and its technology '<label>' is read with one output. A unit with joint products needs a technology that reads them: build a SeparableTechnology with an output side such as FixedRatios and pass it to technology_margins under the unit's label.` | `ValueError` | `technology_margins` | See [Building a technology](Reference-Checks-And-Residuals#building-a-technology). |
 | `the technology for '<label>' returned a margin of shape <shape> for unit <unit>, which has <n> output entries; a margin is one number per output entry` | `ValueError` | `technology_margins` | Your technology's `margin` must return one number per output entry of the unit. |
-
-`plan_differences`, `period_differences`, `technology_margins` and `input_use_on` also raise
-the `SchemaError` messages of [Building or checking a plan](#building-or-checking-a-plan) when a
-plan does not fit its economy.
 
 ## Loading data
 
@@ -305,16 +332,16 @@ returned in a round.
 | `perturb_exponents needs consumer_extra['utility_exponent'], the consumer councils' utility exponents` | `perturb_exponents` | The economy is not a Hahnel economy. |
 | `perturb_exponents left <count> of <n> entries of <array> at or below zero; an exponent has to stay above zero, and none is clipped` | `perturb_exponents` | A random step pushed an exponent to 0 or below. |
 | `the previous plan has no <keys>, so it was not produced by HahnelBook2021 and a warm start has nothing to start from` | `WarmStart` | Year one's plan lacks `next_indicative_price` or `price_rule_state`. |
-| `share must be between 0 and 1, got <share>` | `increasing_returns` | |
-| `increment must be finite, got <increment>` | `increasing_returns` | |
+| `share must be between 0 and 1, got <share>` | `increasing_returns` | Pass a `share` between 0 and 1. |
+| `increment must be finite, got <increment>` | `increasing_returns` | Pass a finite `increment`. |
 | `the two economies differ in n_commodities: <a> and <b>` | `real_gdp_growth` | Compare two years of the same economy. |
 | `the two economies differ in commodity_extra['hahnel_kind']` | `real_gdp_growth` | The same. |
 | `<plan_1 or plan_2> has no valuation['next_indicative_price']` | `real_gdp_growth` | The plan was not made by `HahnelBook2021`. |
-| `year one's final goods are worth 0 at <year one's or year two's> final prices; growth is measured relative to that value, so the ratio is undefined` | `real_gdp_growth` | |
+| `year one's final goods are worth 0 at <year one's or year two's> final prices; growth is measured relative to that value, so the ratio is undefined` | `real_gdp_growth` | Year one's private and public goods have no value at those prices, so growth has no base to be measured against. |
 | `<function> rescales the initial price of a HahnelBook2021, and got <a/an> <type>` | `scale_starting_price`, `scale_nominal_quantities` (`TypeError`) | These rescalings work only on `HahnelBook2021`. |
 | `the Hahnel production function needs plan.extra['effort'], which this plan does not carry. ...` | `hahnel.technology()` | The message goes on to say what effort is and how to pass it: `extra={'effort': ...}` with one effort per producing unit. |
 | `the Hahnel production function needs unit_extra['effort_c'], which this economy does not carry. ...` | `hahnel.technology()` | Pass `unit_extra={'effort_c': ...}` with one exponent per producing unit. |
-| `unit <unit> has <n> output entries, and the Hahnel production function 'hahnel_cobb_douglas_effort' has one output per unit` | `hahnel.technology()` | |
+| `unit <unit> has <n> output entries, and the Hahnel production function 'hahnel_cobb_douglas_effort' has one output per unit` | `hahnel.technology()` | A unit has joint products. Give each unit one output entry. |
 | `the Hahnel production function 'hahnel_cobb_douglas_effort' reads each unit's output straight off Q = a * e**c * prod(x_j ** b_j), which has no output coefficient, so a coefficient other than 1 would be ignored without a word; unit <unit> carries output_coefficient <value>. Set every output_coefficient to 1, as demplan.load_dep1ex does.` | `hahnel.technology()` | The same rule as for `CouncilModel`. |
 
 ## Recording a run
@@ -323,9 +350,9 @@ All `ConfigurationError`. See [Reference: Run configuration](Reference-Run-Confi
 
 | Message | Raised by | Meaning and fix |
 |---|---|---|
-| `seed must be an integer, got <type>` | `run_configuration` | |
-| `seed must be in [0, 2**64), got <seed>` | `run_configuration` | |
-| `periods must be an integer of at least 1, got <periods>` | `run_configuration`, `from_json` | |
+| `seed must be an integer, got <type>` | `run_configuration` | Pass a whole-number seed. |
+| `seed must be in [0, 2**64), got <seed>` | `run_configuration` | The seed is negative or too large. |
+| `periods must be an integer of at least 1, got <periods>` | `run_configuration`, `from_json` | Pass `periods` as a whole number of 1 or more. |
 | `<advance and/or next_procedure>: a single-period run never calls <it or them>, since run_periods calls the evolution rule and the next-procedure slot only between two periods. Pass periods greater than 1, or leave <it or them> out.` | `run_configuration`, `to_json`, `from_json` | Pass `periods=` to `run_configuration` when the run had several periods. |
 | `loader: expected a mapping declaring where the economy came from, or None to record that nothing was declared, got <type>` | `run_configuration` | Pass a dictionary, such as `{"file": "dep1ex01.clj.gz"}`. |
 | `loader: is not JSON serialisable: <error>` | `run_configuration` | The loader dictionary holds something JSON cannot store, such as a numpy array. |
@@ -348,12 +375,14 @@ All `ConfigurationError`. See [Reference: Run configuration](Reference-Run-Confi
 | `<recorded or current>: this is not an economy digest block, it carries no <keys>. A block comes from economy_digest and holds algorithm, digest, columns.` | `compare_economy_digests` | The same. |
 | `<recorded or current>: columns maps a column name to its digest, this one is <a/an> <type>` | `compare_economy_digests` | The same. |
 
+<details>
+<summary>When you can meet the three column messages of <code>economy_digest</code></summary>
+
 `Economy` refuses the arrays behind the three messages that start `<column>: a structured
 dtype`, `<column>: a column of dtype` and `<column>: a label holds a character` when you build
 it, so you meet them only when you pass `economy_digest` an object of your own in place of an
 `Economy`.
 
-In the messages shortened with `...`, the full text explains the rule in more words; the
-start is enough to find it here.
+</details>
 
 Next: [Home](Home).

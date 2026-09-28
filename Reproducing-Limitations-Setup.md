@@ -1,9 +1,10 @@
 # Reproducing the limitations: setup
 
-The page [Limitations of Existing Implementations](Limitations-of-Existing-Implementations)
-lists nine problems in the published simulations of Hahnel, Szczepanczyk and Weisdorf. Each one
-can be checked by running a script from demplan's repository. This page prepares your computer
-for those scripts. The guides after it each run one script and explain its output line by line.
+This page prepares your computer to run the checks behind
+[Limitations of Existing Implementations](Limitations-of-Existing-Implementations), which lists
+nine problems in the published simulations of Hahnel, Szczepanczyk and Weisdorf. Each one can be
+checked by running a script from demplan's repository. The guides after this page each run one
+script and explain its output line by line.
 
 You do not need to know Clojure, the language the upstream programs are written in, or to read
 their code. The scripts download upstream's own files, run upstream's own programs, and print
@@ -12,6 +13,15 @@ the numbers on both sides of each comparison.
 **Before this page:** if you have never used a terminal or installed Python, read steps 1 and 2
 of [Tutorial: Installing](Tutorial-Installing) first. This page assumes you can open a terminal
 and that `python --version` (`python3 --version` on macOS and Linux) prints 3.11 or newer.
+
+The steps:
+
+- [Steps 1 to 4](#step-1-install-git), needed for every guide: install git, get demplan's
+  repository, create a virtual environment, install demplan.
+- [Step 5](#step-5-download-the-upstream-files-optional), optional: download all upstream files
+  at once.
+- [Step 6](#step-6-install-docker-only-for-the-two-docker-guides), only for the two Docker
+  guides: install Docker.
 
 ## Which guide you need
 
@@ -45,13 +55,11 @@ connection.
 
 git is the program that copies a repository to your computer.
 
-**Windows.** Download the installer from <https://git-scm.com/download/win>, run it and accept
-the default settings. Close PowerShell and open it again.
-
-**macOS.** Run `git --version` in Terminal. If git is missing, macOS offers to install the
-command line developer tools, which include it. Click **Install**.
-
-**Linux.** On Ubuntu and Debian, `sudo apt install git`; on Fedora, `sudo dnf install git`.
+- **Windows:** download the installer from <https://git-scm.com/download/win>, run it and accept
+  the default settings. Close PowerShell and open it again.
+- **macOS:** run `git --version` in Terminal. If git is missing, macOS offers to install the
+  command line developer tools, which include it. Click **Install**.
+- **Linux:** on Ubuntu and Debian, `sudo apt install git`; on Fedora, `sudo dnf install git`.
 
 Check it:
 
@@ -63,8 +71,8 @@ Any version works.
 
 ## Step 2: Get demplan's repository
 
-The scripts are not part of the package you install with pip; they are in the repository.
-Choose a folder for it (your home folder is fine), then:
+The scripts are in the repository, not in the package you install with pip. Choose a folder for
+it (your home folder is fine), then:
 
 ```sh
 git clone https://github.com/enshulv/demplan.git
@@ -122,6 +130,18 @@ python research/upstream/fetch.py
 
 This downloads 4.0 GB. The 40 public archives `dep1ex01.clj.gz` to `dep1ex40.clj.gz` go to
 `research/data/`; the files from the `pequod-cljs` repository go to `research/data/upstream/`.
+The download is complete when the last line reads:
+
+```text
+112 of 112 files match the manifest (4049 MB in all)
+```
+
+Run the command again at any time; it only downloads what is missing. Keep `research/data/`: no
+script downloads a file it already has, so deleting it means downloading the 4 GB again.
+
+<details>
+<summary>What each line of the download means</summary>
+
 Each file is taken at a fixed commit and checked against the sha256 recorded for it in
 `research/upstream/manifest.tsv`. A file that is downloaded prints a line like this:
 
@@ -130,23 +150,24 @@ downloaded  pequod-cljs@71e44d3/csvgen.clj  91602 bytes  sha256 453e335898c0733e
 ```
 
 `pequod-cljs@71e44d3` is the repository and the commit, the eight-character start of a commit
-id; the URL shows the full commit, so the file is the one the authors committed then, whatever
+id. The URL shows the full commit, so the file is the one the authors committed then, whatever
 has happened to the repository since. A file already on disk is hashed again and prints
-`verified` instead of `downloaded`. The last line counts both:
+`verified` instead of `downloaded`. The last line counts both.
 
-```text
-112 of 112 files match the manifest (4049 MB in all)
-```
+</details>
 
-Run the command again at any time; it only downloads what is missing. No script downloads a file
-it already has, so keep `research/data/`: deleting it means downloading the 4 GB again. If you
-make a second copy of the repository, point it at the files of the first with
+<details>
+<summary>Using files you already have: a second copy of the repository, or the dep1ex archives in another folder</summary>
+
+If you make a second copy of the repository, point it at the files of the first with
 `--cache FIRST/research/data/upstream` and `--data-dir FIRST/research/data` instead of
 downloading them again.
 
-**If you already have the dep1ex archives** somewhere else, point the scripts at that folder
-with `--data-dir FOLDER` on every command, or set the environment variable `DEMPLAN_DATA_DIR` to
-it once.
+If you already have the dep1ex archives somewhere else, point the scripts at that folder with
+`--data-dir FOLDER` on every command, or set the environment variable `DEMPLAN_DATA_DIR` to it
+once.
+
+</details>
 
 ## Step 6: Install Docker (only for the two Docker guides)
 
@@ -154,8 +175,8 @@ Docker runs a program inside a container: a small, separate Linux system with ex
 software versions the program was built with. The Docker guides use it to build `pequod-cljs`
 and `pequod-plus` from their own build files, so you do not have to install Java or Clojure.
 
-1. Install Docker Desktop from <https://www.docker.com/products/docker-desktop/> (on Linux, the
-   Docker Engine for your distribution is enough).
+1. Install Docker Desktop from <https://www.docker.com/products/docker-desktop/>. On Linux, the
+   Docker Engine for your distribution is enough.
 2. Start Docker Desktop and wait until it reports that it is running.
 3. For the pequod-cljs guide: open **Settings**, then **Resources**, and give Docker at least
    8 GB of memory. The program is given a 6 GB Java heap and used up to 4.5 GB in our runs.
@@ -170,14 +191,18 @@ The output has a `Client` section and a `Server` section. If the `Server` sectio
 or an error says the command cannot connect to the Docker daemon, Docker Desktop is not running
 yet.
 
-The first run of each Docker guide downloads base images and libraries from Docker Hub, GitHub,
-Clojars and Maven Central. Behind a firewall that blocks any of them, the build stops with a
-download error.
+> [!NOTE]
+> The first run of each Docker guide downloads base images and libraries from Docker Hub,
+> GitHub, Clojars and Maven Central. Behind a firewall that blocks any of them, the build stops
+> with a download error.
 
 ## How every check is built
 
-Every guide's output follows the same three rules. Knowing them makes the output easier to
-read.
+Every guide's output follows the same three rules: pinned inputs, two controls, and no upstream
+code in demplan's repository.
+
+<details>
+<summary>The three rules, and where they show in the output</summary>
 
 1. **Pinned inputs.** Every upstream file is fixed by commit and sha256. The first lines of a
    script's output list each file with `verified` and the start of its hash. If a file has
@@ -190,18 +215,32 @@ read.
    upstream line, it stores only the line number, the sha256 of the line as committed and the
    replacement, and prints the resulting change when it runs.
 
+</details>
+
 ## If something goes wrong
 
-**`ModuleNotFoundError: No module named 'demplan'`** (or `'numpy'`, `'scipy'`). The virtual
-environment is not active. Run the `activate` line from step 3 and try again.
+<details>
+<summary><code>ModuleNotFoundError: No module named 'demplan'</code> (or <code>'numpy'</code>, <code>'scipy'</code>)</summary>
 
-**A line starting with `FAILED`** during a download, ending in `delete the file to download it
-again`. The file on disk differs from the one recorded in the manifest, usually because a
-download was interrupted. Delete the file named in the message and run the command again. If a
-fresh download fails the same way, the file on the server has changed; please
+The virtual environment is not active. Run the `activate` line from step 3 and try again.
+
+</details>
+
+<details>
+<summary>A line starting with <code>FAILED</code> during a download, ending in <code>delete the file to download it again</code></summary>
+
+The file on disk differs from the one recorded in the manifest, usually because a download was
+interrupted. Delete the file named in the message and run the command again. If a fresh download
+fails the same way, the file on the server has changed; please
 [open an issue](https://github.com/enshulv/demplan/issues).
 
-**The download is slow or breaks off.** Run the same command again; files already complete are
-kept.
+</details>
+
+<details>
+<summary>The download is slow or breaks off</summary>
+
+Run the same command again; files already complete are kept.
+
+</details>
 
 **Next:** [The output files](Reproducing-Limitations-Output-Files).

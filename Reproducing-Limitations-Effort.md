@@ -16,14 +16,19 @@ one closed-form formula per number of inputs, `solution-1` to `solution-8` in `c
 row of the program's output file records, for every worker council, the output and the effort of
 its proposal in that round, in columns named `wc_<id>_output` and `wc_<id>_effort`.
 
-The script takes one round, reads each council's parameters from the public input archive of the
-same economy, and finds the council's optimum at that round's prices with a numerical maximiser
-that uses no code of the program. Then it compares the recorded values with the optimum, grouped
-by the number of inputs N.
+The script takes one round and reads each council's parameters from the public input archive of
+the same economy. It finds the council's optimum at that round's prices with a numerical
+maximiser that uses no code of the program. Then it compares the recorded values with the
+optimum, grouped by the number of inputs N.
 
-One detail matters: the proposals of a round are made at the prices held **before** that round's
-price update, which are the prices recorded in the previous row (700 for round 1). The script
-uses those, and uses the prices after the update as a control.
+<details>
+<summary>Which prices the proposals are made at, and the control that uses the other prices</summary>
+
+The proposals of a round are made at the prices held **before** that round's price update,
+which are the prices recorded in the previous row (700 for round 1). The script uses those, and
+uses the prices after the update as a control (step 4).
+
+</details>
 
 ## Step 1: Run the script
 
@@ -37,21 +42,34 @@ round.
 
 ## Step 2: Read the header
 
-The script prints, from the pinned `csvgen.clj`, the lines that show at which prices the
-proposals are made (lines 884 to 889), where supply is summed from the councils' output, and
-where the output file is written. Then it lists every line of `csvgen.clj` that contains the word
-`effort`, with the function each is in. These lines are not reproduced here, because
-`pequod-cljs` has no licence; read them in your own output. Two things in that part matter:
+The header prints lines of the pinned `csvgen.clj`. These lines are not reproduced here, because
+`pequod-cljs` has no licence; read them in your own output. Two lines of that part matter:
 
 ```text
   functions other than solution-1 .. solution-8 among them: get-csv-header, print-csv
   let bindings of solution-8 in order (a binding sees only those above it): output line 613, x1 line 614, x2 line 615, x3 line 616, x4 line 617, x5 line 618, x6 line 619, x7 line 620, x8 line 621, effort line 622
 ```
 
-The first line says that, apart from the formulas themselves, the word `effort` appears only
-where the output file is written. The supply lines printed above it sum the councils' `:output`,
-not their effort. So a wrong effort does not reach supply, demand, prices or the book's tables. The second says that in `solution-8` the effort is
-computed last, after the output and all eight inputs, so those cannot depend on it either.
+- The first line says that, apart from the formulas themselves, the word `effort` appears only
+  where the output file is written. The supply lines printed above it sum the councils'
+  `:output`, not their effort. So a wrong effort does not reach supply, demand, prices or the
+  book's tables.
+- The second says that in `solution-8` the effort is computed last, after the output and all
+  eight inputs, so those cannot depend on it either.
+
+<details>
+<summary>What else the header prints</summary>
+
+The script prints, from the pinned `csvgen.clj`:
+
+- the lines that show at which prices the proposals are made (lines 884 to 889);
+- where supply is summed from the councils' output;
+- where the output file is written.
+
+Then it lists every line of `csvgen.clj` that contains the word `effort`, with the function each
+is in.
+
+</details>
 
 ## Step 3: Read the main table
 
@@ -69,17 +87,7 @@ Recorded against the optimum at the prices the proposals were made at (match: ou
    8     1857      0               7.772e-15             -9.868e-01 -9.595e-01 -9.233e-01           1.565e+01                    3.469e-16
 ```
 
-One row per number of inputs N. The columns, from left to right:
-
-| Column | Meaning |
-|---|---|
-| `councils`, `match` | how many councils have N inputs, and for how many the recorded output and effort both equal the optimum to 10⁻⁸ |
-| `max \|z_rec/z_opt - 1\|` | the largest relative error of the recorded output |
-| `e_rec/e_opt - 1` | the smallest, median and largest relative error of the recorded effort |
-| `max \|effort cond.\|` | how far the recorded output and effort are from the condition the optimum must satisfy, `λ·c·z = s·k·e^k`; this uses only the recorded numbers |
-| `max \|e_rec/e_opt - flipped\|` | how far the recorded effort is from the effort the formula would give with the two terms of entry 7 sign-flipped |
-
-Read the rows:
+One row per number of inputs N. Read the rows:
 
 - **N = 3 to 7**: all councils match, to about 10⁻¹⁴. The maximiser and the program solve the
   same problem, and the prices are the right ones.
@@ -90,17 +98,38 @@ Read the rows:
   formula to 3.5 × 10⁻¹⁶. For N = 3 to 7 the same comparison is off by about 99%, as it should be:
   those formulas have the correct signs.
 
+<details>
+<summary>What each column means</summary>
+
+| Column | Meaning |
+|---|---|
+| `councils`, `match` | how many councils have N inputs, and for how many the recorded output and effort both equal the optimum to 10⁻⁸ |
+| `max \|z_rec/z_opt - 1\|` | the largest relative error of the recorded output |
+| `e_rec/e_opt - 1` | the smallest, median and largest relative error of the recorded effort |
+| `max \|effort cond.\|` | how far the recorded output and effort are from the condition the optimum must satisfy, $`\lambda \cdot c \cdot z = s \cdot k \cdot e^{k}`$; this uses only the recorded numbers |
+| `max \|e_rec/e_opt - flipped\|` | how far the recorded effort is from the effort the formula would give with the two terms of entry 7 sign-flipped |
+
+</details>
+
+<details>
+<summary>Checking a few councils by eye</summary>
+
 The next table lists the first three councils of each N, with the recorded and optimal values
-side by side, so a few cases can be checked by eye:
+side by side:
 
 ```text
   wc_15           8      0.810342000108978     0.8103420001089795    0.10457749199258136     2.1990210389089078
 ```
 
-Council 15 has 8 inputs. Its recorded output, 0.8103, is the optimum; its recorded effort, 0.105,
+Council 15 has 8 inputs. Its recorded output, 0.8103, is the optimum. Its recorded effort, 0.105,
 is about a twentieth of the optimal 2.199.
 
+</details>
+
 ## Step 4: Read the control
+
+The control solves the same councils at the prices after the round's update, which the
+proposals were not made at:
 
 ```text
 Control: the same councils against the optimum at the price columns of round 19 itself (the prices after its update), which the proposals were not made at:
@@ -108,9 +137,8 @@ Control: the same councils against the optimum at the price columns of round 19 
    3     1872      0               1.545e-03              5.975e-05  3.545e-04  1.019e-03           2.118e-03                    9.931e-01
 ```
 
-Solved at the prices after the round's update, which the proposals were not made at, no council
-matches for any N, with errors around 10⁻³. So the agreement in step 3 depends on using the right
-prices; the comparison is sensitive enough to tell two neighbouring rounds apart.
+No council matches for any N, with errors around 10⁻³. So the agreement in step 3 depends on
+using the right prices; the comparison is sensitive enough to tell two neighbouring rounds apart.
 
 ## What would show the entry wrong
 

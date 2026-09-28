@@ -1,16 +1,29 @@
 # Reference: Running a procedure
 
-This page describes how a [coordination procedure](Glossary) runs: the `Procedure` interface,
-`run` and what it returns, the loop tool `iterate`, runs over several periods with
-`run_periods`, and the seed functions `split_seed` and `rng`.
+The names that run a [coordination procedure](Glossary) and report how the run went.
+
+| Name | What it does |
+|---|---|
+| [`Procedure`](#the-procedure-interface) | The interface a coordination procedure implements: one method, `solve(economy, seed) -> Plan` |
+| [`run`](#run) | Runs a procedure on one period and returns a `RunResult` |
+| [`RunResult`](#runresult), [`RunSummary`](#runsummary) | The plan, the round count and flags, the timing and the difference report of one run |
+| [`iterate`](#iterate) | The loop tool: runs a procedure's loop so the library can count the rounds |
+| [`split_seed`, `rng`](#seeds-split_seed-and-rng) | Derive sub-seeds and random generators from a run's one seed |
+| [`run_periods`](#run_periods) | Runs a procedure over several periods, one `run` per period |
+| [`PeriodsResult`, `PeriodResult`](#periodsresult-and-periodresult) | What `run_periods` returns |
+| [`PeriodWarning`](#periodwarning) | Warns when an evolution rule does not advance `period` by one |
+| [`Advance`, `NextProcedure`](#advance-and-nextprocedure) | Type-hint names for the evolution rule and the procedure builder |
 
 Before this page: [Reference: Plan](Reference-Plan).
 
 ## How to use this page
 
 The examples run in order in one Python session. The first block rebuilds the six-commodity
-economy from [Reference: Economy](Reference-Economy) (bread, cloth, a park, steel, land,
-labour; four producing units; two consumer units).
+economy from [Reference: Economy](Reference-Economy): bread, cloth, a park, steel, land and
+labour; four producing units; two consumer units.
+
+<details>
+<summary>Setup: the imports and the six-commodity economy the examples use</summary>
 
 ```python
 import dataclasses
@@ -39,6 +52,8 @@ economy = Economy(
 )
 ```
 
+</details>
+
 ## The `Procedure` interface
 
 A coordination procedure is any Python object with one method:
@@ -48,11 +63,15 @@ A coordination procedure is any Python object with one method:
 | Parameter | Type | Meaning |
 |---|---|---|
 | `economy` | `Economy` | The period to plan. Its arrays are read-only. |
-| `seed` | int | A whole number from 0 to 2**64 − 1. A procedure that uses randomness draws all of it from this number, so the same seed gives the same plan. A procedure that uses no randomness ignores it. |
+| `seed` | int | A whole number from $`0`$ to $`2^{64} - 1`$. A procedure that uses randomness draws all of it from this number, so the same seed gives the same plan. A procedure that uses no randomness ignores it. |
 
-It returns a `Plan` (or a `StatedPlan` or `AllocatedPlan`). `Procedure` is the name of this
-interface; `isinstance(obj, Procedure)` is true for any object with a `solve` method. You do
-not inherit from anything.
+It returns a `Plan` (or a `StatedPlan` or `AllocatedPlan`).
+
+`Procedure` is the name of this interface. `isinstance(obj, Procedure)` is true for any object
+with a `solve` method; you do not inherit from anything.
+
+<details>
+<summary>Example: a procedure that iterates to the gross output for a final demand</summary>
 
 The procedure below finds the gross output that delivers a given final demand, by repeating
 "output = inputs the current output needs + final demand" until the output stops changing. It
@@ -101,6 +120,8 @@ print(isinstance(procedure, Procedure))
 True
 ```
 
+</details>
+
 ## `run`
 
 **Signature:** `run(procedure, economy, seed, bads=None, price=None, differences=True) -> RunResult`
@@ -118,9 +139,14 @@ of the plan it returns.
 | `price` | text or `None` | `None` | The `valuation` key your prices are filed under. Without it the budget difference is not computed. Passed to `plan_differences`. |
 | `differences` | bool | `True` | `False` skips the difference report; `RunResult.differences` is then `None` and the plan is not read. |
 
-**Returns** a `RunResult`. **Raises** whatever `solve` raises, and the errors of
-`plan_differences` (among them `SchemaError` when the plan does not fit the economy). The
-report is computed after the timing stops, so `wall_seconds` is the time `solve` took.
+**Returns** a `RunResult`. The report is computed after the timing stops, so `wall_seconds` is
+the time `solve` took.
+
+**Raises** whatever `solve` raises, and the errors of `plan_differences`, among them
+`SchemaError` when the plan does not fit the economy.
+
+<details>
+<summary>Example: one run of the gross-output procedure, and why its material balance is not computed</summary>
 
 ```python
 result = run(procedure, economy, seed=0)
@@ -139,6 +165,8 @@ Plan.consumption and Plan.shared_use are declared absent, so use by consumer uni
 
 The last line says why supply minus use is not computed: this procedure plans output and
 input use but declares consumption absent.
+
+</details>
 
 ### `RunResult`
 
@@ -168,8 +196,13 @@ How to read the three flags together:
 | `True` or `False` | `None` | The loop ran without `plan_of`, so nobody checked for divergence. |
 | `None` | `None` | The procedure did not use `iterate`. |
 
+<details>
+<summary>Several loops in one procedure, and runs nested inside another procedure</summary>
+
 A procedure that calls `iterate` more than once is reported by its last loop. A `run` inside
 another procedure's `solve` keeps its own loops out of the outer summary.
+
+</details>
 
 ## `iterate`
 
@@ -188,19 +221,33 @@ it except through `plan_of`.
 | `plan_of` | function of the state, or `None` | `None` | Turns a state into a `Plan`. With it, the loop checks every round's plan for values that are not finite and stops with `diverged=True` at the first one. |
 | `keep_trajectory` | bool | `True` | With `plan_of`, whether to keep every round's plan. `False` still checks for divergence but keeps no plans. |
 
-**Returns** an `IterateResult` with fields `state` (the last state), `rounds` (the number of
-`step` calls), `converged` (bool), `diverged` (bool, or `None` without `plan_of`) and
-`trajectory` (list of plans, or `None` without `plan_of` or with `keep_trajectory=False`).
+**Returns** an `IterateResult` with these fields:
+
+- `state`: the last state;
+- `rounds`: the number of `step` calls;
+- `converged`: bool;
+- `diverged`: bool, or `None` without `plan_of`;
+- `trajectory`: list of plans, or `None` without `plan_of` or with `keep_trajectory=False`.
 
 **Raises** `ValueError` when `max_rounds` is below 1:
 `max_rounds must be at least 1, got <max_rounds>`.
 
-Rounds count calls to `step`. A starting state that already satisfies `converged` still
-costs one round. A published "converged in 12 rounds" is reproduced as 12 calls to `step`.
+Rounds count calls to `step`.
+
+<details>
+<summary>How rounds and divergence are counted</summary>
+
+A starting state that already satisfies `converged` still costs one round. A published
+"converged in 12 rounds" is reproduced as 12 calls to `step`.
 
 The divergence check reads the physical fields the plan carries (`output`, `input_use`,
 `consumption`, `shared_use`) and no others. A plan that declares `consumption` and
 `shared_use` absent is checked on `output` and `input_use` alone.
+
+</details>
+
+<details>
+<summary>Example: a loop that converges, and one that spends its round cap</summary>
 
 ```python
 halving = iterate(
@@ -223,6 +270,8 @@ print(capped.rounds, capped.converged, capped.diverged)
 The second loop spent its cap of 5 rounds. `diverged` is `None` in both because neither loop
 had a `plan_of`.
 
+</details>
+
 ## Seeds: `split_seed` and `rng`
 
 A run has one seed. Everything inside it that needs randomness derives its own number from
@@ -236,15 +285,21 @@ sub-seed does not change the ones already handed out.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `seed` | int | From 0 to 2**64 − 1. A Python or numpy integer; `True` and `False` are refused. |
+| `seed` | int | From $`0`$ to $`2^{64} - 1`$. A Python or numpy integer; `True` and `False` are refused. |
 | `n` | int | How many sub-seeds, 0 or more. |
 
-**Raises** `ValueError`: `seed must be an integer, got <type>`; `seed must be in [0, 2**64), got
-<seed>`; `n must not be negative, got <n>`.
+**Raises** `ValueError`:
+
+- `seed must be an integer, got <type>`;
+- `seed must be in [0, 2**64), got <seed>`;
+- `n must not be negative, got <n>`.
 
 **Signature:** `rng(seed) -> numpy.random.Generator`
 
 The library's random generator for one seed: `numpy.random.default_rng(seed)`.
+
+<details>
+<summary>Example: sub-seeds of seed 7, and three draws from seed 0</summary>
 
 ```python
 print(split_seed(7, 3))
@@ -257,6 +312,8 @@ print(rng(0).random(3))
 [7191089600892374487, 309689372594955804]
 [0.63696169 0.26978671 0.04097352]
 ```
+
+</details>
 
 ## `run_periods`
 
@@ -271,7 +328,7 @@ Runs `procedure` for several periods, one `run` per period, starting from `econo
 | `economy` | `Economy` | none | The first period. |
 | `procedure` | object with `solve` | none | The procedure for the first period, and for every period when `next_procedure` is not given. |
 | `periods` | int | none | Number of periods, at least 1. |
-| `seed` | int | none | From 0 to 2**64 − 1. Every period's seeds come from it (see below). |
+| `seed` | int | none | From $`0`$ to $`2^{64} - 1`$. Every period's seeds come from it (see below). |
 | `advance` | function or `None` | `None` | The [evolution rule](Glossary): `advance(economy, plan, seed) -> Economy`, called between two periods with the period's economy and plan. Without it every period solves the same economy (static mode). |
 | `next_procedure` | function or `None` | `None` | `next_procedure(previous_plan) -> procedure`, called between two periods to build the next period's procedure, for example to start from the previous period's prices. Without it every period uses the same procedure object. |
 | `check_period` | bool | `True` | With `advance`, warn with `PeriodWarning` when the new economy's `period` is not one more than the last. |
@@ -281,28 +338,42 @@ Runs `procedure` for several periods, one `run` per period, starting from `econo
 | `constraints` | collection of text | `()` | Names of cross-period quantities you treat as constraints of your study; repeated in the coverage table. |
 | `differences` | bool | `True` | `False` skips both the per-period and the cross-period report. |
 
-**Seeds.** `run_periods` calls `split_seed(seed, 2 * periods)`. Period `i` (counting from 0)
-solves with sub-seed `2i`, and the evolution rule that makes period `i + 1` gets sub-seed
-`2i + 1`. A longer run repeats a shorter run's periods exactly.
+**Seeds.** `run_periods` calls `split_seed(seed, 2 * periods)`. Period $`i`$, counting from 0,
+solves with sub-seed $`2i`$, and the evolution rule that makes period $`i + 1`$ gets sub-seed
+$`2i + 1`$. A longer run repeats a shorter run's periods exactly.
 
-`advance` and `next_procedure` are called only between two periods, `periods − 1` times each.
-An evolution rule must draw all its randomness from the seed it receives and keep no random
-state between calls.
+`advance` and `next_procedure` are called only between two periods, $`\mathtt{periods} - 1`$
+times each. An evolution rule must draw all its randomness from the seed it receives and keep
+no random state between calls.
 
-**Returns** a `PeriodsResult`. **Raises** `ValueError` when `periods` is not an integer of at
-least 1 (`periods must be an integer of at least 1, got <periods>`) or `seed` is out of range;
-`TypeError` when `advance` returns something other than an `Economy` or `next_procedure`
-returns an object without a `solve` method; and whatever `solve`, `advance`,
-`next_procedure`, `run` and `period_differences` raise. `resources` and `constraints` are
-checked against the first economy before the first period runs, with `differences` on or off,
-so a wrong declaration fails before any solve. No partial result is returned.
+**Returns** a `PeriodsResult`.
+
+**Raises**
+
+- `ValueError` when `periods` is not an integer of at least 1
+  (`periods must be an integer of at least 1, got <periods>`) or `seed` is out of range;
+- `TypeError` when `advance` returns something other than an `Economy` or `next_procedure`
+  returns an object without a `solve` method;
+- whatever `solve`, `advance`, `next_procedure`, `run` and `period_differences` raise.
+
+No partial result is returned.
+
+<details>
+<summary>When <code>resources</code> and <code>constraints</code> are checked</summary>
+
+`resources` and `constraints` are checked against the first economy before the first period
+runs, with `differences` on or off, so a wrong declaration fails before any solve.
+
+</details>
 
 ### `PeriodsResult` and `PeriodResult`
 
-`PeriodsResult` has two fields: `periods`, a tuple with one `PeriodResult` per period, and
-`differences`, the cross-period report (`PeriodDifferences`, see
-[Reference: Checks and residuals](Reference-Checks-And-Residuals#period_differences)) or
-`None`.
+`PeriodsResult` has two fields:
+
+- `periods`: a tuple with one `PeriodResult` per period;
+- `differences`: the cross-period report (`PeriodDifferences`, see
+  [Reference: Checks and residuals](Reference-Checks-And-Residuals#period_differences)) or
+  `None`.
 
 | `PeriodResult` field | Type | Meaning |
 |---|---|---|
@@ -313,6 +384,9 @@ so a wrong declaration fails before any solve. No partial result is returned.
 | `advance_seed` | int or `None` | The seed passed to the evolution rule that made this period's economy; `None` for the first period and in static mode. |
 
 ### Example
+
+<details>
+<summary>Three periods with an evolution rule that adds 5% to the labour endowment</summary>
 
 The evolution rule below adds 5% to the labour endowment each period and moves `period` on
 by one:
@@ -346,11 +420,16 @@ print([row.name for row in trajectory.differences.coverage if row.computed])
 `cumulative_use` has one row per period and one column per commodity in `resources`: land and
 labour used up to and including that period.
 
+</details>
+
 ### `PeriodWarning`
 
 `PeriodWarning` is a `UserWarning`. It is issued, not raised, when an evolution rule returns
 an economy whose `period` is not one more than the last one's; the run continues with the
 economy as returned. `check_period=False` turns it off.
+
+<details>
+<summary>Example: an evolution rule that forgets to advance <code>period</code></summary>
 
 ```python
 def forgets_period(economy, plan, seed):
@@ -369,12 +448,17 @@ PeriodWarning
 advance returned an economy with period 0, expected 1; pass check_period=False to silence this warning
 ```
 
+</details>
+
 ### `Advance` and `NextProcedure`
 
 `Advance` and `NextProcedure` are the names of the two function shapes above, for type hints:
-`Advance` is `(economy, plan, seed) -> Economy`, and `NextProcedure` is
-`(previous_plan) -> Procedure`. Any function or object you can call that way fits;
-`isinstance` works as it does for `Procedure`. The Hahnel prefab ships one of each:
-`perturb_exponents` and `WarmStart` ([Reference: Hahnel prefab](Reference-Hahnel)).
+
+- `Advance` is `(economy, plan, seed) -> Economy`;
+- `NextProcedure` is `(previous_plan) -> Procedure`.
+
+Any function or object you can call that way fits; `isinstance` works as it does for
+`Procedure`. The Hahnel prefab ships one of each: `perturb_exponents` and `WarmStart`
+([Reference: Hahnel prefab](Reference-Hahnel)).
 
 Next: [Reference: Reference solution](Reference-Reference-Solution).
