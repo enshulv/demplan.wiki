@@ -56,9 +56,9 @@ matter.
 
 ### Production
 
-$$
+```math
 Q = a\, e^{c} \prod_{j} x_j^{\,b_j}, \qquad B = \sum_j b_j
-$$
+```
 
 The product runs over the council's inputs, which are intermediate goods, natural resources and
 kinds of labour (three to eight inputs per council in dep1ex01). Effort $e$ is a separate factor
@@ -67,26 +67,26 @@ it uses no commodity and does not enter the balance of supply and demand.
 
 ### Objective
 
-$$
+```math
 \max_{x,\,e}\;\; W = \lambda\, Q \;-\; \sum_j p_j\, x_j \;-\; s\, e^{k}
-$$
+```
 
 The first term is the value of the output at its indicative price, the second the cost of the
 inputs at theirs, the third the disutility of effort.
 
-Szczepanczyk (2023, p. 4) writes the same model as $z = q\,x^{a} r^{b} l^{c} e^{d}$ and
-$WB(x, r, l, e) = [\,p_z\, q\, x^{a} r^{b} l^{c} e^{d} - [\,p_x x + p_r r + p_l l\,]\,] - e^{f}$,
+Szczepanczyk (2023, p. 4) writes the same model as $`z = q\,x^{a} r^{b} l^{c} e^{d}`$ and
+$`WB(x, r, l, e) = [\,p_z\, q\, x^{a} r^{b} l^{c} e^{d} - [\,p_x x + p_r r + p_l l\,]\,] - e^{f}`$,
 with $x$, $r$, $l$ the vectors of intermediate goods, natural resources and labour. The letters do
 not correspond: the paper's $c$ is the labour exponent and $d$ the effort exponent, while here $c$
 is the effort exponent. In dep1ex01, $s = 1$ for every worker council.
 
 ### First-order conditions
 
-$$
+```math
 \frac{\partial W}{\partial x_j} = 0 \;\Longrightarrow\; p_j\, x_j = b_j\, \lambda\, Q
 \qquad\qquad
 \frac{\partial W}{\partial e} = 0 \;\Longrightarrow\; \lambda\, c\, Q = s\, k\, e^{k}
-$$
+```
 
 Spending on each input is a fixed share $b_j$ of the value of the output, and the value of the
 marginal product of effort equals its marginal disutility.
@@ -96,25 +96,25 @@ marginal product of effort equals its marginal disutility.
 Taking logarithms of the two conditions and of the production function gives three linear
 equations in $\ln Q$, $\ln e$ and $\ln x_j$:
 
-$$
+```math
 \begin{aligned}
 \ln x_j &= \ln b_j + \ln\lambda + \ln Q - \ln p_j \\
 k \ln e &= \ln\lambda + \ln c + \ln Q - \ln s - \ln k \\
 \ln Q &= \ln a + c \ln e + \textstyle\sum_j b_j \ln x_j
 \end{aligned}
-$$
+```
 
 Eliminating $x_j$ and $e$:
 
-$$
+```math
 \ln Q = \frac{k \ln a + k \sum_j b_j \ln b_j - k \sum_j b_j \ln p_j + (c + kB)\ln\lambda + c\ln c - c\ln k - c\ln s}{k(1 - B) - c}
-$$
+```
 
 and then
 
-$$
+```math
 x_j = \frac{b_j\, \lambda\, Q}{p_j}, \qquad e = \left( \frac{\lambda\, c\, Q}{s\, k} \right)^{1/k}.
-$$
+```
 
 `CouncilModel._propose` in `councils.py` computes $\ln Q$ with numerator and denominator multiplied
 by $-1$ (its denominator is $c - k + kB$), and obtains $e$ by solving the production function for
@@ -125,11 +125,11 @@ production function.
 
 ### Response to prices
 
-$$
+```math
 \frac{\partial \ln Q}{\partial \ln \lambda} = \frac{c + kB}{k(1-B) - c},
 \qquad
 \frac{\partial \ln Q}{\partial \ln p_j} = \frac{-\,k\, b_j}{k(1-B) - c}
-$$
+```
 
 With the denominator positive, output rises with the price of the council's own product and falls
 with the price of each input. Some councils use their own product as an input (255 input entries in
@@ -144,9 +144,9 @@ $c < k(1 - B)$, that is, when the denominator $k(1-B) - c$ is positive. A suffic
 conditions is $c + B < 1$ (decreasing returns to scale in inputs and effort together) and $k > 1$
 (convex disutility); under them $W$ is strictly concave and
 
-$$
+```math
 k(1-B) - c \;>\; k(1-B) - (1-B) \;=\; (k-1)(1-B) \;>\; 0 .
-$$
+```
 
 If $B \ge 1$, scaling all inputs up by the same factor raises the value of output at least in
 proportion to their cost, so $W$ has no finite maximum whenever some scale is profitable. Every
@@ -156,9 +156,9 @@ council in dep1ex01 satisfies the sufficient conditions (see [Parameters in dep1
 
 ### Utility and budget
 
-$$
+```math
 \max_{y}\;\; U = \prod_j y_j^{\,\alpha_j} \qquad \text{subject to} \qquad \sum_j p_j\, y_j = I
-$$
+```
 
 The product runs over the goods the council has a weight for: in dep1ex01, all 100 private goods
 and all 100 public goods.
@@ -167,28 +167,28 @@ and all 100 public goods.
 
 Maximising $\ln U$, with multiplier $\mu$ on the budget:
 
-$$
+```math
 \mathcal{L} = \sum_j \alpha_j \ln y_j - \mu \Big( \sum_j p_j\, y_j - I \Big),
 \qquad
 \frac{\alpha_j}{y_j} = \mu\, p_j \;\Longrightarrow\; p_j\, y_j = \frac{\alpha_j}{\mu}.
-$$
+```
 
 Summing over $j$ gives $I = A/\mu$, so
 
-$$
+```math
 p_j\, y_j = \frac{\alpha_j}{A}\, I, \qquad y_j = \frac{\alpha_j}{A} \cdot \frac{I}{p_j}.
-$$
+```
 
 Each council spends the fixed share $\alpha_j / A$ of its budget on commodity $j$. In the code this
 is `_demand`: `entitlement * exponent / (total_exponent * price)`.
 
 It follows that
 
-$$
+```math
 \frac{\partial \ln y_j}{\partial \ln p_j} = -1, \qquad
 \frac{\partial \ln y_j}{\partial \ln p_i} = 0 \;\; (i \ne j), \qquad
 \frac{\partial \ln y_j}{\partial \ln I} = 1 .
-$$
+```
 
 Szczepanczyk (2023, p. 6) prints the budget with the exponents inside,
 $I_{cc} = (p_{y_1} y_1^{a}) + (p_{y_2} y_2^{b})$. The program and this library use the budget above,
@@ -200,11 +200,11 @@ A consumer council facing a public good pays its price divided by the number of 
 $p_j / N$ (Szczepanczyk 2023, p. 10). The board counts the resulting demand once, as the average
 over the councils:
 
-$$
+```math
 y^{\text{pub}}_{hj} = \frac{\alpha_{hj}}{A_h} \cdot \frac{I_h}{p_j / N},
 \qquad
 D_j = \frac{1}{N} \sum_h y^{\text{pub}}_{hj} = \sum_h \frac{\alpha_{hj}}{A_h} \cdot \frac{I_h}{p_j}.
-$$
+```
 
 The two factors of $N$ cancel, so the total equals the demand the councils would state at the
 full price $p_j$. The plan records it as `shared_use`.
@@ -213,11 +213,11 @@ full price $p_j$. The plan records it as `shared_use`.
 
 ### Supply and demand
 
-$$
+```math
 S_j = \sum_{i:\, o(i) = j} Q_i + R_j,
 \qquad
 D_j = \sum_i x_{ij} + \sum_h y_{hj}
-$$
+```
 
 with the public-good demand counted as above. The dep1ex files carry no endowment. The program
 sets 1000 for every natural resource and every kind of labour (`csvgen.clj` lines 212–213;
@@ -226,11 +226,11 @@ loader by default (`load_dep1ex(path, endowment=1000.0)`); every other commodity
 
 ### Relative imbalance and stopping rule
 
-$$
+```math
 v_j = \left| \frac{2\,(S_j - D_j)}{S_j + D_j} \right|,
 \qquad
 \text{stop when } \max_j v_j < \theta
-$$
+```
 
 The book reports results for $\theta = 5\%$ and $\theta = 3\%$. The imbalance is measured on the
 proposals made at the current prices, before those prices are adjusted, so the prices of the round
@@ -240,7 +240,7 @@ that stops are the prices the plan was made at.
 
 For each commodity, in round $t$:
 
-$$
+```math
 \begin{aligned}
 \beta_t &= 1.05 - 0.5^{\,v_t} \\
 m_t &= \min(v_t,\; 0.25), \qquad m_{-1} = 0.25 \\
@@ -252,7 +252,7 @@ p_t\,(1 + w_t) & S < D \\
 p_t & S = D
 \end{cases}
 \end{aligned}
-$$
+```
 
 The step multiplies $\beta_t$ by the previous round's imbalance capped at 0.25, and it is never
 smaller than 0.001. This is the rule of `csvgen.clj` at `71e44d3` (line 647). The library's
@@ -260,7 +260,7 @@ implementation is `Book2021Rule` in `book_2021.py`, whose state carries $m$ from
 
 The formulas printed in the sources differ from this rule and from each other:
 
-- Hahnel (2021, p. 181) gives $w = v\,(1.05 - 0.5^{v})$, with $v$ capped at 0.25 where it
+- Hahnel (2021, p. 181) gives $`w = v\,(1.05 - 0.5^{v})`$, with $v$ capped at 0.25 where it
   multiplies but not in the exponent, using the current round's $v$ and no floor.
 - Szczepanczyk (2023, p. 7) prints the same expression, "except when v > 0.25 then v = 0.25",
   without saying that the exponent keeps the uncapped $v$; read literally, both are capped.
