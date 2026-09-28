@@ -185,7 +185,7 @@ Open an [issue](https://github.com/enshulv/demplan/issues). If a number from dem
 
 ## Citing
 
-See the README section "How to cite". Until a DOI is listed there, cite the repository with the version you used.
+Cite the version you used; each release has its own DOI on Zenodo, and [10.5281/zenodo.23010110](https://doi.org/10.5281/zenodo.23010110) stands for all versions. The README section "How to cite" has the full reference.
 
 ## Next
 

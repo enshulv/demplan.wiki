@@ -303,9 +303,9 @@ Record these yourself, next to the file, until the library does:
 
 ## How to cite
 
-**demplan.** Releases are being archived on Zenodo, which will give the project a DOI. Until the README lists one, cite the repository. The file `CITATION.cff` in the repository holds the details, and GitHub shows a "Cite this repository" button for it. From that file:
+**demplan.** Every release is archived on Zenodo with its own DOI. Cite the version you used; the DOI [10.5281/zenodo.23010110](https://doi.org/10.5281/zenodo.23010110) stands for all versions and resolves to the latest, and the Zenodo page lists each version's DOI. The file `CITATION.cff` in the repository holds the details, and GitHub shows a "Cite this repository" button for it. For version 0.1.1:
 
-> Mark, E. *demplan: shared research infrastructure for democratic economic planning* (version 0.1.1) [Computer software]. <https://github.com/enshulv/demplan>
+> Mark, E. (2026). *demplan: shared research infrastructure for democratic economic planning* (Version 0.1.1) [Computer software]. Zenodo. <https://doi.org/10.5281/zenodo.23010111>
 
 Give the version you used; `library_version` in your configuration file has it.
 
